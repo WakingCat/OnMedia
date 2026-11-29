@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OnMedia | Clipping & Inteligencia de Medios</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .badge-Critica { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .badge-Alta { background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+        .badge-Media { background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        th.sortable:hover { background-color: #e2e8f0; }
+        .badge-nuevo {
+            display: inline-block;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- PANTALLA DE LOGIN CORPORATIVO -->
+    <div id="loginScreen" class="fixed inset-0 z-[100] bg-slate-100 flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 p-8 rounded-2xl shadow-lg w-full max-w-md">
+            <div class="flex items-center gap-3 justify-center mb-2">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-sm">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">On<span class="text-blue-600">Media</span></h1>
+            </div>
+            <p class="text-center text-sm text-slate-500 mb-8">Plataforma de Monitoreo y Clipping de Medios</p>
+            
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Correo Corporativo</label>
+                    <input type="email" id="loginEmail" required placeholder="cliente@empresa.com.py" class="w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Contraseña</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <p id="loginError" class="text-red-600 bg-red-50 border border-red-200 rounded-lg py-2 px-3 text-xs hidden text-center font-medium">Correo o contraseña incorrectos.</p>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors text-sm shadow-sm">Iniciar Sesión</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- DASHBOARD PRINCIPAL -->
+    <div id="dashboardContent" class="hidden">
+        <!-- BARRA SUPERIOR -->
+        <header class="border-b border-slate-200 bg-white sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    </div>
+                    <span class="text-lg font-bold tracking-tight text-slate-900">On<span class="text-blue-600">Media</span></span>
+                    <span class="hidden sm:inline-block text-slate-300">|</span>
+                    <span class="hidden sm:inline-block text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">Clipping & Cobertura</span>
+                </div>
+                <button id="btnScanNow" onclick="scanNow()" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                    Escanear ahora
+                </button>
+                <div class="flex items-center gap-3">
+                    <span id="userGreeting" class="text-xs font-medium text-slate-600 hidden md:block bg-slate-100 px-3 py-1.5 rounded-full"></span>
+                    <button onclick="fetchNews()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        Actualizar
+                    </button>
+                    <button onclick="logout()" class="text-xs font-medium text-slate-500 hover:text-red-600 px-2.5 py-2 rounded-lg hover:bg-slate-100 transition-colors">Salir</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+            
+            <!-- BARRA DE RADARES ACTIVOS -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-sm">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Radares Monitoreados:
+                    </span>
+                    <div id="activeKeywords" class="flex flex-wrap gap-2"></div>
+                </div>
+                <span id="lastUpdateText" class="text-xs text-slate-400 shrink-0"></span>
+            </div>
+
+            <!-- PANEL DE FILTROS AVANZADOS -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+                        Filtros de Búsqueda y Segmentación
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button onclick="resetFilters()" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors">
+                            Limpiar filtros
+                        </button>
+                        <button onclick="exportCSV()" class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Exportar CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Buscar en titular</label>
+                        <input type="text" id="filterSearch" oninput="applyFilters()" placeholder="Ej. lanzamiento, denuncia, promoción..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Concepto / Marca</label>
+                        <select id="filterKeyword" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="ALL">Todas las marcas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tipo de Medio</label>
+                        <select id="filterChannelType" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="ALL">Todos los canales</option>
+                            <option value="PRENSA">Prensa Digital</option>
+                            <option value="SOCIAL">Redes Sociales</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Medio Específico</label>
+                        <select id="filterSource" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="ALL">Todos los medios</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nivel</label>
+                            <select id="filterLevel" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="ALL">Todos</option>
+                                <option value="Crítica">Crítica</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Media">Media</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Período</label>
+                            <select id="filterDate" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="ALL">Todo</option>
+                                <option value="TODAY">Hoy</option>
+                                <option value="7D">7 días</option>
+                                <option value="30D">30 días</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MÉTRICAS PRINCIPALES -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                    <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Menciones Filtradas</span>
+                    <p id="metricTotal" class="text-3xl font-bold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm border-l-4 border-l-red-500">
+                    <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Alerta Crítica</span>
+                    <p id="metricCritical" class="text-3xl font-bold text-red-600 mt-1">0</p>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm border-l-4 border-l-amber-500">
+                    <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Prioridad Alta</span>
+                    <p id="metricHigh" class="text-3xl font-bold text-amber-600 mt-1">0</p>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm border-l-4 border-l-emerald-500">
+                    <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Prioridad Media</span>
+                    <p id="metricMedium" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
+                </div>
+            </div>
+
+            <!-- TABLAS SEPARADAS EN FILAS VERTICALES CON SUS PROPIOS GRÁFICOS -->
+            <div class="space-y-12">
+                
+                <!-- 1. INTERNET GLOBAL -->
+                <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm pt-6 pb-2 px-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-lg font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                            <span class="text-blue-500">🌐</span> Búsqueda Internet Global
+                        </h2>
+                    </div>
+                    
+                    <!-- Gráficos Internet -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-sm">
+                            <h3 class="text-slate-600 font-bold mb-3 text-[10px] uppercase tracking-wider">Volumen por Concepto</h3>
+                            <div class="relative h-48"><canvas id="keywordChartInternet"></canvas></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-sm">
+                            <h3 class="text-slate-600 font-bold mb-3 text-[10px] uppercase tracking-wider">Participación por Fuente</h3>
+                            <div class="relative h-48 flex justify-center"><canvas id="sourceChartInternet"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-lg overflow-hidden">
+                        <div class="px-4 py-3 border-b border-slate-200 flex justify-between items-center bg-slate-50/70">
+                            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Últimas Menciones</h3>
+                            <a href="lista_internet.html" target="_blank" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">Ver Todo ↗</a>
+                        </div>
+                        <div class="overflow-x-auto max-h-[280px] overflow-y-auto">
+                            <table class="w-full text-left text-sm relative">
+                                <thead class="bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200 select-none sticky top-0 z-10 shadow-sm">
+                                    <tr>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('time')">Fecha y Hora <span class="sort-icon sort-icon-time">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('source')">Fuente <span class="sort-icon sort-icon-source">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('headline')">Titular / Evidencia <span class="sort-icon sort-icon-headline">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('keyword')">Concepto <span class="sort-icon sort-icon-keyword">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('level')">Nivel <span class="sort-icon sort-icon-level">↕</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableInternet" class="divide-y divide-slate-100 bg-white text-xs">
+                                    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Cargando menciones...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. PRENSA LOCAL -->
+                <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm pt-6 pb-2 px-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-lg font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                            <span class="text-slate-400">📰</span> Medios y Prensa Local
+                        </h2>
+                    </div>
+                    
+                    <!-- Gráficos Prensa -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-sm">
+                            <h3 class="text-slate-600 font-bold mb-3 text-[10px] uppercase tracking-wider">Volumen por Concepto</h3>
+                            <div class="relative h-48"><canvas id="keywordChartNoticias"></canvas></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-sm">
+                            <h3 class="text-slate-600 font-bold mb-3 text-[10px] uppercase tracking-wider">Share of Voice (Medios)</h3>
+                            <div class="relative h-48 flex justify-center"><canvas id="sourceChartNoticias"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-lg overflow-hidden">
+                        <div class="px-4 py-3 border-b border-slate-200 flex justify-between items-center bg-slate-50/70">
+                            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Últimas Noticias</h3>
+                            <a href="lista_noticias.html" target="_blank" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">Ver Todo ↗</a>
+                        </div>
+                        <div class="overflow-x-auto max-h-[280px] overflow-y-auto">
+                            <table class="w-full text-left text-sm relative">
+                                <thead class="bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200 select-none sticky top-0 z-10 shadow-sm">
+                                    <tr>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('time')">Fecha y Hora <span class="sort-icon sort-icon-time">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('source')">Medio <span class="sort-icon sort-icon-source">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('headline')">Titular / Evidencia <span class="sort-icon sort-icon-headline">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('keyword')">Concepto <span class="sort-icon sort-icon-keyword">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('level')">Nivel <span class="sort-icon sort-icon-level">↕</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableNoticias" class="divide-y divide-slate-100 bg-white text-xs">
+                                    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Cargando menciones...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. REDES SOCIALES -->
+                <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm pt-6 pb-2 px-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-lg font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                            <span class="text-pink-500">📱</span> Redes Sociales
+                        </h2>
+                    </div>
+                    
+                    <!-- Gráficos Redes -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-sm">
+                            <h3 class="text-slate-600 font-bold mb-3 text-[10px] uppercase tracking-wider">Volumen por Concepto</h3>
+                            <div class="relative h-48"><canvas id="keywordChartRedes"></canvas></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-sm">
+                            <h3 class="text-slate-600 font-bold mb-3 text-[10px] uppercase tracking-wider">Actividad por Plataforma</h3>
+                            <div class="relative h-48 flex justify-center"><canvas id="sourceChartRedes"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-lg overflow-hidden">
+                        <div class="px-4 py-3 border-b border-slate-200 flex justify-between items-center bg-slate-50/70">
+                            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Últimos Posts</h3>
+                            <a href="lista_redes.html" target="_blank" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">Ver Todo ↗</a>
+                        </div>
+                        <div class="overflow-x-auto max-h-[280px] overflow-y-auto">
+                            <table class="w-full text-left text-sm relative">
+                                <thead class="bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200 select-none sticky top-0 z-10 shadow-sm">
+                                    <tr>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('time')">Fecha y Hora <span class="sort-icon sort-icon-time">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('source')">Plataforma <span class="sort-icon sort-icon-source">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('headline')">Titular / Evidencia <span class="sort-icon sort-icon-headline">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('keyword')">Concepto <span class="sort-icon sort-icon-keyword">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('level')">Nivel <span class="sort-icon sort-icon-level">↕</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableRedes" class="divide-y divide-slate-100 bg-white text-xs">
+                                    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Cargando menciones...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- GOOGLE TRENDS DINÁMICO -->
+            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mt-6">
+                <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 mb-4">
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                    Interés de Búsqueda en Paraguay (Google Trends)
+                </h2>
+                <div id="trendsContainer" class="w-full bg-white rounded-lg overflow-hidden min-h-[420px] flex items-center justify-center border border-slate-100">
+                    <span class="text-slate-400 text-sm">Cargando comparativa de tendencias...</span>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL REPRODUCTOR DE VIDEO / CLIP -->
+    <div id="videoModal" onclick="if(event.target === this) closeVideoModal()" class="fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                <div class="flex items-center gap-2 truncate pr-4">
+                    <span class="px-2 py-0.5 bg-red-100 text-red-700 rounded text-[10px] font-bold uppercase">Testigo TV</span>
+                    <h3 id="videoModalTitle" class="text-sm font-semibold text-slate-900 truncate">Reproduciendo emisión</h3>
+                </div>
+                <button onclick="closeVideoModal()" class="text-slate-400 hover:text-slate-700 w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="aspect-video w-full bg-black">
+                <iframe id="youtubePlayer" class="w-full h-full" src="" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let charts = {
+            internet: { bar: null, pie: null },
+            noticias: { bar: null, pie: null },
+            redes: { bar: null, pie: null }
+        };
+        
+        let globalAlerts = [];
+        let filteredAlerts = [];
+        let currentSortColumn = '';
+        let currentSortDirection = 'asc';
+
+        Chart.defaults.color = '#475569';
+        Chart.defaults.borderColor = '#e2e8f0';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (localStorage.getItem('onmedia_user_id')) {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('dashboardContent').classList.remove('hidden');
+                document.getElementById('userGreeting').textContent = localStorage.getItem('onmedia_user_email');
+                fetchNews();
+            }
+        });
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            
+            if (res.ok) {
+                const data = await res.json();
+                localStorage.setItem('onmedia_token', data.access_token);
+                localStorage.setItem('onmedia_user_email', data.email);
+                document.getElementById('loginError').classList.add('hidden');
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('dashboardContent').classList.remove('hidden');
+                document.getElementById('userGreeting').textContent = data.email;
+                fetchNews();
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.reload();
+        }
+
+        async function fetchNews() {
+            const token = localStorage.getItem('onmedia_token');
+            if (!token) return;
+
+            try {
+                const response = await fetch('/api/clipping/feed', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.status === 401) return logout();
+
+                const data = await response.json();
+                globalAlerts = data.alerts || [];
+                displayKeywords(data.keywords || []);
+                populateFilterDropdowns(data.keywords || [], globalAlerts);
+                updateTrendsWidget(data.keywords || []);
+                applyFilters();
+                
+                const now = new Date();
+                document.getElementById('lastUpdateText').textContent = `Actualizado: ${now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        function populateFilterDropdowns(keywords, alerts) {
+            const kwSelect = document.getElementById('filterKeyword');
+            const currentKw = kwSelect.value;
+            kwSelect.innerHTML = '<option value="ALL">Todas las marcas</option>';
+            keywords.forEach(k => {
+                const val = k.keyword.toUpperCase();
+                kwSelect.innerHTML += `<option value="${val}">${val}</option>`;
+            });
+            if ([...kwSelect.options].some(o => o.value === currentKw)) kwSelect.value = currentKw;
+
+            const srcSelect = document.getElementById('filterSource');
+            const currentSrc = srcSelect.value;
+            const uniqueSources = [...new Set(alerts.map(a => a.source))].sort();
+            srcSelect.innerHTML = '<option value="ALL">Todos los medios</option>';
+            uniqueSources.forEach(src => {
+                srcSelect.innerHTML += `<option value="${src}">${src}</option>`;
+            });
+            if ([...srcSelect.options].some(o => o.value === currentSrc)) srcSelect.value = currentSrc;
+        }
+
+        function applyFilters() {
+            const searchTxt = document.getElementById('filterSearch').value.toLowerCase().trim();
+            const selectedKw = document.getElementById('filterKeyword').value;
+            const selectedType = document.getElementById('filterChannelType').value;
+            const selectedSrc = document.getElementById('filterSource').value;
+            const selectedLvl = document.getElementById('filterLevel').value;
+            const selectedDate = document.getElementById('filterDate').value;
+
+            const now = new Date();
+            const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            const sevenDaysAgo = now.getTime() - (7 * 24 * 60 * 60 * 1000);
+            const thirtyDaysAgo = now.getTime() - (30 * 24 * 60 * 60 * 1000);
+
+            filteredAlerts = globalAlerts.filter(a => {
+                if (searchTxt && !a.headline.toLowerCase().includes(searchTxt) && !a.source.toLowerCase().includes(searchTxt)) return false;
+                if (selectedKw !== 'ALL' && a.keyword !== selectedKw) return false;
+                if (selectedType !== 'ALL' && a.channel_type !== selectedType) return false;
+                if (selectedSrc !== 'ALL' && a.source !== selectedSrc) return false;
+                if (selectedLvl !== 'ALL' && a.level !== selectedLvl) return false;
+
+                if (selectedDate !== 'ALL') {
+                    const itemTime = parseDate(a.time);
+                    if (selectedDate === 'TODAY' && itemTime < startOfToday) return false;
+                    if (selectedDate === '7D' && itemTime < sevenDaysAgo) return false;
+                    if (selectedDate === '30D' && itemTime < thirtyDaysAgo) return false;
+                }
+                return true;
+            });
+
+            updateMetrics(filteredAlerts);
+            updateAllCharts(filteredAlerts);
+            renderTable();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterSearch').value = '';
+            document.getElementById('filterKeyword').value = 'ALL';
+            document.getElementById('filterChannelType').value = 'ALL';
+            document.getElementById('filterSource').value = 'ALL';
+            document.getElementById('filterLevel').value = 'ALL';
+            document.getElementById('filterDate').value = 'ALL';
+            applyFilters();
+        }
+
+        function displayKeywords(keywords) {
+            const container = document.getElementById('activeKeywords');
+            if (!keywords || keywords.length === 0) {
+                container.innerHTML = '<span class="text-slate-400 text-xs italic">Sin palabras clave asignadas.</span>';
+                return;
+            }
+            container.innerHTML = keywords.map(kw => {
+                const safeLevel = kw.level.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                return `<button onclick="quickFilterKeyword('${kw.keyword.toUpperCase()}')" class="px-2.5 py-1 rounded-md text-xs font-semibold badge-${safeLevel} flex items-center gap-1 uppercase hover:opacity-80 transition-opacity cursor-pointer" title="Filtrar por ${kw.keyword}">
+                    ${kw.keyword} <span class="opacity-70 text-[10px] lowercase font-normal">(${kw.level})</span>
+                </button>`;
+            }).join('');
+        }
+
+        function quickFilterKeyword(kwUpper) {
+            const select = document.getElementById('filterKeyword');
+            select.value = (select.value === kwUpper) ? 'ALL' : kwUpper;
+            applyFilters();
+        }
+
+        async function marcarComoLeido(matchId) {
+            if (!matchId) return;
+
+            const badge = document.getElementById(`badge-${matchId}`);
+            if (badge) {
+                badge.remove();
+            }
+
+            const token = localStorage.getItem("onmedia_token");
+            const headers = { "Content-Type": "application/json" };
+            if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+            }
+
+            try {
+                await fetch(`/api/matches/${matchId}/read`, { method: "PATCH", headers });
+            } catch (err) {
+                console.error("Error marcando mención como leída:", err);
+            }
+        }
+
+        function updateMetrics(alerts) {
+            let counts = { Critica: 0, Alta: 0, Media: 0 };
+            alerts.forEach(a => {
+                const safeLevel = a.level.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                if (counts[safeLevel] !== undefined) counts[safeLevel]++;
+            });
+            document.getElementById('metricTotal').textContent = alerts.length;
+            document.getElementById('metricCritical').textContent = counts.Critica;
+            document.getElementById('metricHigh').textContent = counts.Alta;
+            document.getElementById('metricMedium').textContent = counts.Media;
+        }
+
+        function drawChartsForCategory(alerts, categoryId, colorsPie) {
+            const keywordCounts = {};
+            const sourceCounts = {};
+            alerts.forEach(a => {
+                keywordCounts[a.keyword] = (keywordCounts[a.keyword] || 0) + 1;
+                sourceCounts[a.source] = (sourceCounts[a.source] || 0) + 1;
+            });
+
+            if (charts[categoryId].bar) charts[categoryId].bar.destroy();
+            charts[categoryId].bar = new Chart(document.getElementById(`keywordChart${categoryId.charAt(0).toUpperCase() + categoryId.slice(1)}`), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(keywordCounts),
+                    datasets: [{
+                        data: Object.values(keywordCounts),
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 4,
+                        maxBarThickness: 32
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { 
+                        y: { beginAtZero: true, ticks: { precision: 0, font: {size: 9} } },
+                        x: { ticks: { font: {size: 9} } }
+                    }
+                }
+            });
+
+            if (charts[categoryId].pie) charts[categoryId].pie.destroy();
+            charts[categoryId].pie = new Chart(document.getElementById(`sourceChart${categoryId.charAt(0).toUpperCase() + categoryId.slice(1)}`), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(sourceCounts),
+                    datasets: [{
+                        data: Object.values(sourceCounts),
+                        backgroundColor: colorsPie,
+                        borderWidth: 1.5,
+                        borderColor: '#f8fafc'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { position: 'right', labels: { boxWidth: 10, font: { size: 9 } } } 
+                    }
+                }
+            });
+        }
+
+        function updateAllCharts(alerts) {
+            const webAlerts = alerts.filter(a => a.channel_type === "WEB");
+            const newsAlerts = alerts.filter(a => a.channel_type === "PRENSA");
+            const socialAlerts = alerts.filter(a => a.channel_type === "SOCIAL");
+
+            // Paletas de colores distintas para cada sección para que se vea más pro
+            const colorsInternet = ['#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#0284c7', '#0ea5e9'];
+            const colorsNoticias = ['#475569', '#64748b', '#94a3b8', '#cbd5e1', '#334155', '#1e293b', '#0f172a'];
+            const colorsRedes = ['#db2777', '#e11d48', '#f43f5e', '#fb7185', '#ec4899', '#f472b6', '#be185d'];
+
+            drawChartsForCategory(webAlerts, 'internet', colorsInternet);
+            drawChartsForCategory(newsAlerts, 'noticias', colorsNoticias);
+            drawChartsForCategory(socialAlerts, 'redes', colorsRedes);
+        }
+
+        function updateTrendsWidget(keywords) {
+            const container = document.getElementById('trendsContainer');
+            if (!keywords || keywords.length === 0) {
+                container.innerHTML = '<span class="text-slate-400 text-sm">No hay palabras asignadas para analizar tendencias.</span>';
+                return;
+            }
+            const topKeywords = keywords.slice(0, 5).map(k => k.keyword.toLowerCase().trim());
+            const reqObj = {
+                comparisonItem: topKeywords.map(kw => ({ keyword: kw, geo: "PY", time: "today 12-m" })),
+                category: 0,
+                property: ""
+            };
+            const reqString = encodeURIComponent(JSON.stringify(reqObj));
+            const qString = encodeURIComponent(topKeywords.join(','));
+            const dateString = encodeURIComponent(topKeywords.map(() => "today 12-m").join(','));
+            const iframeUrl = `https://trends.google.es/trends/embed/explore/TIMESERIES?req=${reqString}&tz=240&eq=q%3D${qString}%26geo%3DPY%26date%3D${dateString}%26hl%3Des`;
+            
+            container.innerHTML = `<iframe src="${iframeUrl}" width="100%" height="420" frameborder="0" scrolling="no" style="border: none; background-color: white;"></iframe>`;
+        }
+
+        function sortBy(column) {
+            if (filteredAlerts.length === 0) return;
+            currentSortDirection = (currentSortColumn === column && currentSortDirection === 'asc') ? 'desc' : 'asc';
+            currentSortColumn = column;
+            
+            resetSortIcons();
+            document.querySelectorAll(`.sort-icon-${column}`).forEach(el => {
+                el.textContent = currentSortDirection === 'asc' ? '↑' : '↓';
+                el.classList.add('text-blue-600');
+            });
+
+            filteredAlerts.sort((a, b) => {
+                let valA = a[column], valB = b[column];
+                if (column === 'time') {
+                    valA = parseDate(valA); valB = parseDate(valB);
+                } else if (column === 'level') {
+                    const l = { 'Crítica': 1, 'Alta': 2, 'Media': 3 };
+                    valA = l[valA] || 4; valB = l[valB] || 4;
+                } else {
+                    valA = valA.toString().toLowerCase(); valB = valB.toString().toLowerCase();
+                }
+                if (valA < valB) return currentSortDirection === 'asc' ? -1 : 1;
+                if (valA > valB) return currentSortDirection === 'asc' ? 1 : -1;
+                return 0;
+            });
+            renderTable();
+        }
+
+        function resetSortIcons() {
+            document.querySelectorAll('.sort-icon').forEach(el => {
+                el.textContent = '↕';
+                el.classList.remove('text-blue-600');
+            });
+        }
+
+        function renderTable() {
+            const webAlerts = filteredAlerts.filter(a => a.channel_type === "WEB");
+            const newsAlerts = filteredAlerts.filter(a => a.channel_type === "PRENSA");
+            const socialAlerts = filteredAlerts.filter(a => a.channel_type === "SOCIAL");
+
+            const generateRows = (alerts) => {
+                if (alerts.length === 0) {
+                    return `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No se encontraron menciones en esta categoría.</td></tr>`;
+                }
+
+                return alerts.map(a => {
+                    const matchId = a.match_id ?? a.id;
+                    const isUnread = a.is_read === false || a.is_read === undefined;
+                    const badgeHtml = isUnread ? `<span id="badge-${matchId}" class="badge-nuevo">NUEVO</span>` : '';
+                    const safeLevel = a.level.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                    const isYoutube = (a.link || '').includes('youtube.com/watch?v=');
+                    const videoId = isYoutube ? a.link.split('v=')[1].split('&')[0] : null;
+                    const safeTitle = (a.headline || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                    const headlineHtml = isYoutube
+                        ? `<button onclick="marcarComoLeido(${matchId}); openVideoModal('${videoId}', '${safeTitle}')" class="text-left text-slate-800 hover:text-blue-600 font-medium flex items-center gap-2 transition-colors">
+                            <span class="px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded text-[10px] font-bold shrink-0">▶ TV</span>
+                            <span>${badgeHtml}${a.headline}</span>
+                        </button>`
+                        : `<a href="${a.link}" target="_blank" rel="noopener noreferrer" onclick="marcarComoLeido(${matchId})" class="text-slate-800 hover:text-blue-600 hover:underline font-medium transition-colors">${badgeHtml}${a.headline}</a>`;
+
+                    return `
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="px-4 py-3 text-slate-500 whitespace-nowrap font-mono">${a.time}</td>
+                            <td class="px-4 py-3 font-semibold text-slate-700 whitespace-nowrap">${a.source}</td>
+                            <td class="px-4 py-3 leading-tight">${headlineHtml}</td>
+                            <td class="px-4 py-3"><span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded font-semibold border border-slate-200">${a.keyword}</span></td>
+                            <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full font-semibold badge-${safeLevel}">${a.level}</span></td>
+                        </tr>
+                    `;
+                }).join('');
+            };
+
+            document.getElementById('tableInternet').innerHTML = generateRows(webAlerts);
+            document.getElementById('tableNoticias').innerHTML = generateRows(newsAlerts);
+            document.getElementById('tableRedes').innerHTML = generateRows(socialAlerts);
+        }
+
+        function exportCSV() {
+            if (filteredAlerts.length === 0) return alert('No hay datos para exportar.');
+            const headers = ['Fecha y Hora', 'Medio', 'Titular', 'Concepto', 'Nivel', 'Enlace', 'Canal'];
+            const rows = filteredAlerts.map(a => [
+                `"${a.time}"`,
+                `"${a.source.replace(/"/g, '""')}"`,
+                `"${a.headline.replace(/"/g, '""')}"`,
+                `"${a.keyword}"`,
+                `"${a.level}"`,
+                `"${a.link}"`,
+                `"${a.channel_type}"`
+            ]);
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `OnMedia_Clipping_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function parseDate(d) {
+            const [date, time] = d.split(' ');
+            if (!date || !time) return 0;
+            const [day, month, year] = date.split('/');
+            const [h, m] = time.split(':');
+            return new Date(year, month - 1, day, h, m).getTime();
+        }
+
+        function openVideoModal(videoId, title) {
+            document.getElementById('videoModalTitle').textContent = title;
+            document.getElementById('youtubePlayer').src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+            document.getElementById('videoModal').classList.remove('hidden');
+        }
+
+        function closeVideoModal() {
+            document.getElementById('youtubePlayer').src = '';
+            document.getElementById('videoModal').classList.add('hidden');
+        }
+
+        async function scanNow() {
+            const btn = document.getElementById("btnScanNow");
+            const token = localStorage.getItem("onmedia_token");
+            if (!token || !btn) return;
+
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = "Escaneando...";
+
+            try {
+                const headers = { "Authorization": `Bearer ${token}` };
+                const res = await fetch("/api/scrapers/run", { method: "POST", headers });
+                if (res.ok) {
+                    await fetchNews();
+                }
+            } catch (err) {
+                console.error("Error ejecutando scrapers:", err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+    </script>
+</body>
+</html>

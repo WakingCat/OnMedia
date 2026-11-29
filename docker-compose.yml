@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: onmedia_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: onmedia_user
+      POSTGRES_PASSWORD: onmedia_pass
+      POSTGRES_DB: onmedia_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

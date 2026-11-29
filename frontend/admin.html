@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OnMedia | Administración SaaS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased">
+
+    <!-- LOGIN ADMINISTRADOR -->
+    <div id="adminLoginScreen" class="fixed inset-0 z-50 bg-slate-100 flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 p-8 rounded-2xl shadow-lg w-full max-w-md">
+            <h1 class="text-xl font-bold text-slate-900 text-center mb-1">OnMedia <span class="text-blue-600">Admin</span></h1>
+            <p class="text-center text-xs text-slate-500 mb-6">Acceso restringido a operadores</p>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Correo Administrador</label>
+                    <input type="email" id="adminEmail" required placeholder="admin@onmedia.com.py" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
+                    <input type="password" id="adminPassword" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm">
+                </div>
+                <p id="adminLoginError" class="text-red-600 text-xs text-center hidden font-medium">Credenciales inválidas o sin permisos de administrador.</p>
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg text-sm">Ingresar a Consola</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- PANEL ADMINISTRADOR -->
+    <div id="adminPanel" class="hidden">
+        <header class="border-b border-slate-200 bg-white sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-6 h-16 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-white font-bold text-sm">OM</div>
+                    <h1 class="text-lg font-bold text-slate-900">OnMedia <span class="text-blue-600 font-semibold">| Consola de Administración</span></h1>
+                </div>
+                <div class="flex items-center gap-3">
+                    <a href="media.html" class="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 px-3.5 py-2 rounded-lg">Portal Clientes →</a>
+                    <button onclick="adminLogout()" class="text-xs text-slate-500 hover:text-red-600 px-2.5 py-2">Salir</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-6 py-8 grid md:grid-cols-3 gap-8">
+            <div class="space-y-6">
+                <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">1. Alta de Nuevo Cliente</h2>
+                    <form id="formUser" onsubmit="createUser(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Empresa / Marca</label>
+                            <input type="text" id="companyName" placeholder="Ej. Heladerías Amandau" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Correo de Acceso</label>
+                            <input type="email" id="email" required placeholder="cliente@empresa.com.py" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
+                            <input type="text" id="password" required placeholder="Contraseña segura" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg text-xs uppercase tracking-wider">Crear Cuenta</button>
+                    </form>
+                </div>
+
+                <div id="keywordCard" class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+                    <h2 id="keywordTitle" class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">2. Asignar Palabra Clave</h2>
+                    <form id="formKeyword" onsubmit="submitKeyword(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Cliente</label>
+                            <select id="userSelect" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Término / Marca</label>
+                            <input type="text" id="keyword" placeholder="ej. amandau" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría</label>
+                                <select id="category" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-sm">
+                                    <option value="Marca">Marca</option>
+                                    <option value="Competencia">Competencia</option>
+                                    <option value="Sector">Sector</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Prioridad</label>
+                                <select id="level" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-sm">
+                                    <option value="Crítica">Crítica</option>
+                                    <option value="Alta">Alta</option>
+                                    <option value="Media">Media</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="submit" id="btnKeyword" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg text-xs uppercase tracking-wider">Asignar Radar</button>
+                            <button type="button" id="btnCancelEdit" onclick="cancelEdit()" class="hidden bg-red-50 text-red-700 border border-red-200 font-semibold px-4 py-2 rounded-lg text-xs">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="md:col-span-2">
+                <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                    <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/70">
+                        <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Cuentas Activas y Radares Asignados</h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-[11px] font-bold uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="px-6 py-3 w-16">ID</th>
+                                    <th class="px-6 py-3 w-56">Cliente</th>
+                                    <th class="px-6 py-3">Palabras Rastreadas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTable" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let editingKeywordId = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (localStorage.getItem('onmedia_admin_token')) {
+                document.getElementById('adminLoginScreen').classList.add('hidden');
+                document.getElementById('adminPanel').classList.remove('hidden');
+                loadUsers();
+            }
+        });
+
+        function authHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('onmedia_admin_token')}`
+            };
+        }
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('adminEmail').value;
+            const password = document.getElementById('adminPassword').value;
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.role !== 'admin') {
+                    document.getElementById('adminLoginError').classList.remove('hidden');
+                    return;
+                }
+                localStorage.setItem('onmedia_admin_token', data.access_token);
+                document.getElementById('adminLoginScreen').classList.add('hidden');
+                document.getElementById('adminPanel').classList.remove('hidden');
+                loadUsers();
+            } else {
+                document.getElementById('adminLoginError').classList.remove('hidden');
+            }
+        }
+
+        function adminLogout() {
+            localStorage.removeItem('onmedia_admin_token');
+            window.location.reload();
+        }
+
+        async function loadUsers() {
+            const res = await fetch('/api/admin/users', { headers: authHeaders() });
+            if (res.status === 401 || res.status === 403) return adminLogout();
+
+            const users = await res.json();
+            const select = document.getElementById('userSelect');
+            const table = document.getElementById('usersTable');
+            const currentSelected = select.value;
+            select.innerHTML = '<option value="">-- Seleccione Cliente --</option>';
+            table.innerHTML = '';
+
+            users.forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u.id;
+                opt.textContent = u.company_name ? `${u.company_name} (${u.email})` : u.email;
+                select.appendChild(opt);
+
+                let kwsHtml = '<span class="text-slate-400 italic text-xs">Sin radares asignados</span>';
+                if (u.keywords && u.keywords.length > 0) {
+                    kwsHtml = u.keywords.map(k => `
+                        <div class="inline-flex items-center bg-slate-100 border border-slate-200 rounded-lg text-xs overflow-hidden mb-1.5 mr-1.5">
+                            <span class="px-2.5 py-1 uppercase font-semibold text-slate-700">${k.term} <span class="text-[10px] text-slate-500 lowercase font-normal">(${k.category} · ${k.level})</span></span>
+                            <button onclick="prepareEdit(${k.id}, '${k.term}', '${k.level}', '${k.category}', ${u.id})" class="px-2 py-1 bg-white hover:bg-blue-50 text-blue-600 border-l border-slate-200">✎</button>
+                            <button onclick="deleteKeyword(${k.id})" class="px-2 py-1 bg-white hover:bg-red-50 text-red-600 border-l border-slate-200">✕</button>
+                        </div>
+                    `).join('');
+                }
+                
+                table.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-6 py-4 text-slate-400 font-mono text-xs align-top">#${u.id}</td>
+                        <td class="px-6 py-4 align-top">
+                            <div class="font-bold text-slate-900">${u.company_name || 'Cliente'}</div>
+                            <div class="text-xs text-slate-500">${u.email}</div>
+                        </td>
+                        <td class="px-6 py-4 align-top">${kwsHtml}</td>
+                    </tr>
+                `;
+            });
+            if (currentSelected) select.value = currentSelected;
+        }
+
+        async function createUser(e) {
+            e.preventDefault();
+            const payload = {
+                company_name: document.getElementById('companyName').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value
+            };
+            const res = await fetch('/api/admin/users', {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                document.getElementById('formUser').reset();
+                loadUsers();
+            } else {
+                const err = await res.json();
+                alert(err.detail || 'Error al crear cliente');
+            }
+        }
+
+        async function submitKeyword(e) {
+            e.preventDefault();
+            const payload = {
+                user_id: parseInt(document.getElementById('userSelect').value),
+                term: document.getElementById('keyword').value,
+                level: document.getElementById('level').value,
+                category: document.getElementById('category').value
+            };
+            if (editingKeywordId) {
+                await fetch(`/api/admin/keywords/${editingKeywordId}`, {
+                    method: 'PUT',
+                    headers: authHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                cancelEdit();
+            } else {
+                await fetch('/api/admin/keywords', {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                document.getElementById('keyword').value = '';
+            }
+            loadUsers();
+        }
+
+        function prepareEdit(id, term, level, category, userId) {
+            editingKeywordId = id;
+            document.getElementById('userSelect').value = userId;
+            document.getElementById('keyword').value = term;
+            document.getElementById('level').value = level;
+            document.getElementById('category').value = category;
+            document.getElementById('keywordTitle').textContent = '✎ Editando Palabra Clave';
+            document.getElementById('btnKeyword').textContent = 'Guardar Cambios';
+            document.getElementById('btnCancelEdit').classList.remove('hidden');
+        }
+
+        function cancelEdit() {
+            editingKeywordId = null;
+            document.getElementById('keyword').value = '';
+            document.getElementById('keywordTitle').textContent = '2. Asignar Palabra Clave';
+            document.getElementById('btnKeyword').textContent = 'Asignar Radar';
+            document.getElementById('btnCancelEdit').classList.add('hidden');
+        }
+
+        async function deleteKeyword(id) {
+            if (confirm('¿Eliminar esta palabra clave?')) {
+                await fetch(`/api/admin/keywords/${id}`, { method: 'DELETE', headers: authHeaders() });
+                loadUsers();
+            }
+        }
+    </script>
+</body>
+</html>

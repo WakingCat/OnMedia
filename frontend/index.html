@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OnMedia | Agencia de Marketing Digital</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind Config for Custom Colors/Fonts -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#050505',
+                            card: '#111111',
+                            primary: '#8b5cf6', // Violeta
+                            secondary: '#06b6d4', // Cian
+                        }
+                    },
+                    animation: {
+                        'blob': 'blob 7s infinite',
+                    },
+                    keyframes: {
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                            '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                            '100%': { transform: 'translate(0px, 0px) scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Styles & Animations */
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #050505;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8b5cf6;
+        }
+
+        /* Scroll Reveal Utility Classes */
+        .reveal-up {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+        .reveal-up.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .reveal-left {
+            opacity: 0;
+            transform: translateX(-40px);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+        .reveal-left.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .reveal-right {
+            opacity: 0;
+            transform: translateX(40px);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+        .reveal-right.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .delay-100 { transition-delay: 100ms; }
+        .delay-200 { transition-delay: 200ms; }
+        .delay-300 { transition-delay: 300ms; }
+
+        /* Glowing Text */
+        .text-gradient {
+            background: linear-gradient(to right, #8b5cf6, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Mouse Tracking Hover Effect for Cards */
+        .service-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+            border-radius: 1rem;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .service-card::before {
+            content: '';
+            position: absolute;
+            top: var(--mouse-y, 0);
+            left: var(--mouse-x, 0);
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .service-card:hover::before {
+            opacity: 1;
+        }
+        
+        .service-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(139, 92, 246, 0.3);
+        }
+
+        .service-card-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Custom Button */
+        .btn-glow {
+            position: relative;
+            background: transparent;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .btn-glow::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(45deg, #8b5cf6, #06b6d4);
+            z-index: -1;
+            transition: opacity 0.3s ease;
+        }
+        .btn-glow::after {
+            content: '';
+            position: absolute;
+            top: 1px; left: 1px; right: 1px; bottom: 1px;
+            background: #050505;
+            border-radius: inherit;
+            z-index: -1;
+            transition: opacity 0.3s ease;
+        }
+        .btn-glow:hover::after {
+            opacity: 0;
+        }
+        .btn-glow:hover {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.4);
+            color: white;
+        }
+
+        /* Hero Abstract Shapes */
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.5;
+        }
+
+        /* Glassmorphism Navbar */
+        #navbar {
+            transition: all 0.3s ease;
+        }
+        #navbar.scrolled {
+            background: rgba(5, 5, 5, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-brand-primary selection:text-white">
+
+    <!-- Ambient Background Shapes -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-[-1]">
+        <div class="shape bg-brand-primary w-96 h-96 top-[-10%] left-[-10%] animate-blob"></div>
+        <div class="shape bg-brand-secondary w-96 h-96 top-[20%] right-[-10%] animate-blob animation-delay-2000" style="animation-delay: 2s;"></div>
+        <div class="shape bg-purple-900 w-80 h-80 bottom-[-10%] left-[20%] animate-blob" style="animation-delay: 4s;"></div>
+    </div>
+
+    <!-- Navbar -->
+    <nav id="navbar" class="fixed w-full z-50 py-6 transition-all duration-300">
+        <div class="container mx-auto px-6 md:px-12 flex justify-between items-center">
+            <a href="#" class="font-display font-bold text-2xl tracking-tighter flex items-center gap-2">
+                <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-primary to-brand-secondary flex items-center justify-center">
+                    <span class="w-3 h-3 bg-brand-dark rounded-full"></span>
+                </span>
+                OnMedia<span class="text-brand-primary">.</span>
+            </a>
+            
+            <div class="hidden md:flex gap-8 items-center text-sm font-medium text-gray-300">
+                <a href="#inicio" class="hover:text-white transition-colors">Inicio</a>
+                <a href="media.html" class="hover:text-white transition-colors">Media</a>
+                <a href="#servicios" class="hover:text-white transition-colors">Servicios</a>
+                <a href="#nosotros" class="hover:text-white transition-colors">Nosotros</a>
+                <a href="#contacto" class="btn-glow px-6 py-2 rounded-full font-semibold text-white">Empezar</a>
+            </div>
+
+            <!-- Mobile Menu Button -->
+            <button id="menu-btn" class="md:hidden text-white focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+        <!-- Menú Móvil Desplegable -->
+        <div id="mobile-menu" class="hidden absolute top-full left-0 w-full bg-brand-dark/98 backdrop-blur-xl border-b border-gray-800 md:hidden shadow-2xl">
+            <div class="flex flex-col items-center py-8 gap-6">
+                <a href="#inicio" class="text-gray-300 hover:text-white transition-colors text-lg font-medium">Inicio</a>
+                <a href="media.html" class="text-gray-300 hover:text-white transition-colors text-lg font-medium">Media</a>
+                <a href="#servicios" class="text-gray-300 hover:text-white transition-colors text-lg font-medium">Servicios</a>
+                <a href="#nosotros" class="text-gray-300 hover:text-white transition-colors text-lg font-medium">Nosotros</a>
+                <a href="#contacto" class="btn-glow px-8 py-3 rounded-full font-semibold text-white mt-4">Empezar</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header id="inicio" class="relative min-h-screen flex items-center pt-20 overflow-hidden">
+        <div class="container mx-auto px-6 md:px-12 relative z-10 grid md:grid-cols-2 gap-12 items-center">
+            
+            <div class="reveal-left">
+                <div class="inline-block border border-gray-700 rounded-full px-4 py-1 text-xs font-medium text-gray-400 mb-6 bg-gray-900/50 backdrop-blur-sm">
+                    ✨ Elevando marcas al siguiente nivel
+                </div>
+                <h1 class="font-display text-5xl md:text-7xl font-bold leading-[1.1] mb-6">
+                    El futuro del <br />
+                    <span class="text-gradient">Marketing Digital</span>
+                </h1>
+                <p class="text-gray-400 text-lg md:text-xl mb-8 max-w-lg font-light leading-relaxed">
+                    Diseñamos experiencias asombrosas, estrategias basadas en datos y campañas que convierten. Haz que tu marca resuene en la era digital.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                    <a href="#contacto" class="btn-glow px-8 py-3 rounded-full font-semibold text-white">
+                        Agenda una consulta
+                    </a>
+                    <a href="#servicios" class="px-8 py-3 rounded-full font-semibold text-white border border-gray-700 hover:bg-white hover:text-black transition-all duration-300">
+                        Explorar servicios
+                    </a>
+                </div>
+            </div>
+
+            <!-- Parallax Interactive Element -->
+            <div class="relative h-[400px] md:h-[600px] w-full reveal-right delay-200" id="hero-interactive">
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <!-- Abstract Composition -->
+                    <div class="relative w-full h-full max-w-md mx-auto" id="parallax-container">
+                        <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=800&auto=format&fit=crop" alt="Marketing Data" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-80 object-cover rounded-2xl shadow-[0_0_50px_rgba(139,92,246,0.3)] z-10 parallax-layer" data-speed="0.05">
+                        
+                        <div class="absolute top-[20%] right-[10%] w-32 h-32 bg-brand-secondary/20 backdrop-blur-xl border border-white/10 rounded-2xl parallax-layer z-20 flex items-center justify-center" data-speed="0.1">
+                             <div class="text-center">
+                                 <div class="text-2xl font-bold text-white">+150%</div>
+                                 <div class="text-xs text-gray-400">Conversión</div>
+                             </div>
+                        </div>
+
+                        <div class="absolute bottom-[20%] left-[5%] w-40 h-16 bg-brand-primary/20 backdrop-blur-xl border border-white/10 rounded-full parallax-layer z-20 flex items-center px-4 gap-3" data-speed="-0.08">
+                            <div class="w-8 h-8 rounded-full bg-brand-primary flex items-center justify-center text-white text-xs">🚀</div>
+                            <div class="text-sm font-medium">Growth hacking</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- Servicios Section -->
+    <section id="servicios" class="py-24 relative z-10">
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="text-center max-w-2xl mx-auto mb-16 reveal-up">
+                <h2 class="font-display text-3xl md:text-5xl font-bold mb-4">Nuestros <span class="text-gradient">Servicios</span></h2>
+                <p class="text-gray-400">Soluciones integrales diseñadas para dominar el panorama digital y escalar tu negocio rápidamente.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Card 1 -->
+                <div class="service-card p-8 reveal-up">
+                    <div class="service-card-content">
+                        <div class="w-12 h-12 rounded-lg bg-brand-primary/20 flex items-center justify-center text-brand-primary mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
+                        </div>
+                        <h3 class="text-xl font-display font-semibold mb-3">Análisis de Datos</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed mb-4">Transformamos métricas complejas en estrategias claras. Decisiones basadas en datos para maximizar tu ROI.</p>
+                        <a href="#" class="text-brand-secondary text-sm font-medium hover:text-white transition-colors flex items-center gap-1">Saber más <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="service-card p-8 reveal-up delay-100">
+                    <div class="service-card-content">
+                        <div class="w-12 h-12 rounded-lg bg-brand-secondary/20 flex items-center justify-center text-brand-secondary mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg>
+                        </div>
+                        <h3 class="text-xl font-display font-semibold mb-3">Posicionamiento SEO</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed mb-4">Domina los resultados de búsqueda. Optimizamos tu presencia online para que tus clientes te encuentren primero.</p>
+                        <a href="#" class="text-brand-primary text-sm font-medium hover:text-white transition-colors flex items-center gap-1">Saber más <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="service-card p-8 reveal-up delay-200">
+                    <div class="service-card-content">
+                        <div class="w-12 h-12 rounded-lg bg-pink-500/20 flex items-center justify-center text-pink-500 mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <h3 class="text-xl font-display font-semibold mb-3">Social Media Ads</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed mb-4">Campañas publicitarias altamente segmentadas y creativas que captan la atención y generan conversión directa.</p>
+                        <a href="#" class="text-pink-500 text-sm font-medium hover:text-white transition-colors flex items-center gap-1">Saber más <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sobre Nosotros (Parallax Scroll) -->
+    <section id="nosotros" class="py-24 relative overflow-hidden">
+        <!-- Parallax Background Element -->
+        <div class="absolute top-0 right-0 w-1/2 h-full bg-brand-card skew-x-[-15deg] translate-x-32 -z-10" id="bg-parallax"></div>
+        
+        <div class="container mx-auto px-6 md:px-12 grid md:grid-cols-2 gap-16 items-center">
+            <div class="relative reveal-left">
+                <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1000&auto=format&fit=crop" alt="Equipo OnMedia" class="rounded-2xl shadow-2xl relative z-10">
+                <div class="absolute -bottom-6 -right-6 w-48 p-6 bg-brand-dark border border-gray-800 rounded-xl z-20 shadow-xl">
+                    <div class="text-3xl font-display font-bold text-gradient mb-1">10+</div>
+                    <div class="text-sm text-gray-400">Años de experiencia combinada</div>
+                </div>
+            </div>
+            
+            <div class="reveal-right">
+                <h2 class="font-display text-3xl md:text-5xl font-bold mb-6">No somos una agencia más. Somos tu <span class="text-gradient">Socio Estratégico</span>.</h2>
+                <p class="text-gray-400 mb-6 leading-relaxed">
+                    En OnMedia, creemos en la sinergia entre creatividad y tecnología. Nuestro equipo multidisciplinario trabaja incansablemente para entender el núcleo de tu marca y proyectarlo con fuerza en el ecosistema digital.
+                </p>
+                <ul class="space-y-4 mb-8">
+                    <li class="flex items-center gap-3">
+                        <span class="w-6 h-6 rounded-full bg-brand-primary/20 flex items-center justify-center text-brand-primary"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg></span>
+                        <span class="text-gray-300">Estrategias 100% personalizadas.</span>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <span class="w-6 h-6 rounded-full bg-brand-secondary/20 flex items-center justify-center text-brand-secondary"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg></span>
+                        <span class="text-gray-300">Transparencia y reportes en tiempo real.</span>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <span class="w-6 h-6 rounded-full bg-pink-500/20 flex items-center justify-center text-pink-500"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg></span>
+                        <span class="text-gray-300">Enfoque absoluto en el retorno de inversión.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contacto Section -->
+    <section id="contacto" class="py-24 relative z-10">
+        <div class="container mx-auto px-6 md:px-12">
+            <div class="bg-brand-card border border-white/5 rounded-3xl p-8 md:p-16 max-w-5xl mx-auto relative overflow-hidden reveal-up">
+                <!-- Decorative Glow inside card -->
+                <div class="absolute top-0 right-0 w-96 h-96 bg-brand-primary/10 rounded-full blur-[100px] pointer-events-none"></div>
+                <div class="absolute bottom-0 left-0 w-96 h-96 bg-brand-secondary/10 rounded-full blur-[100px] pointer-events-none"></div>
+
+                <div class="grid md:grid-cols-2 gap-12 relative z-10">
+                    <div>
+                        <h2 class="font-display text-3xl md:text-5xl font-bold mb-4">Iniciemos un <br/><span class="text-gradient">Nuevo Proyecto</span></h2>
+                        <p class="text-gray-400 mb-8">Déjanos tus datos y un especialista de OnMedia se contactará contigo en menos de 24 horas.</p>
+                        
+                        <div class="space-y-6">
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-white font-medium">Email</h4>
+                                    <p class="text-gray-400 text-sm">hello@onmedia.agency</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-white font-medium">Oficina</h4>
+                                    <p class="text-gray-400 text-sm">Distrito Creativo, Ciudad de México</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form class="space-y-4">
+                        <div class="group">
+                            <input type="text" placeholder="Nombre completo" class="w-full bg-brand-dark/50 border border-gray-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-brand-primary transition-colors group-hover:border-gray-700">
+                        </div>
+                        <div class="group">
+                            <input type="email" placeholder="Correo electrónico" class="w-full bg-brand-dark/50 border border-gray-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-brand-primary transition-colors group-hover:border-gray-700">
+                        </div>
+                        <div class="group">
+                            <textarea placeholder="Cuéntanos sobre tu proyecto..." rows="4" class="w-full bg-brand-dark/50 border border-gray-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-brand-primary transition-colors group-hover:border-gray-700 resize-none"></textarea>
+                        </div>
+                        <button type="button" class="btn-glow w-full py-4 rounded-lg font-bold text-white tracking-wide mt-2">
+                            Enviar Mensaje
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/5 pt-12 pb-8 mt-12 relative z-10">
+        <div class="container mx-auto px-6 md:px-12 flex flex-col md:flex-row justify-between items-center gap-6">
+            <a href="#" class="font-display font-bold text-xl tracking-tighter flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-primary to-brand-secondary flex items-center justify-center">
+                    <span class="w-2 h-2 bg-brand-dark rounded-full"></span>
+                </span>
+                OnMedia.
+            </a>
+            <p class="text-gray-500 text-sm">© 2026 OnMedia Agency. Todos los derechos reservados.</p>
+            <div class="flex gap-4">
+                <a href="#" class="text-gray-400 hover:text-white transition-colors"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/></svg></a>
+                <a href="#" class="text-gray-400 hover:text-white transition-colors"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></a>
+                <a href="#" class="text-gray-400 hover:text-white transition-colors"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. Navbar Scroll Effect
+            const navbar = document.getElementById('navbar');
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 50) {
+                    navbar.classList.add('scrolled');
+                } else {
+                    navbar.classList.remove('scrolled');
+                }
+            });
+
+            // 2. Scroll Reveal (Intersection Observer)
+            const revealElements = document.querySelectorAll('.reveal-up, .reveal-left, .reveal-right');
+            
+            const revealCallback = (entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        // Opcional: Descomentar para que solo se anime la primera vez
+                        // observer.unobserve(entry.target);
+                    }
+                });
+            };
+            
+            const revealObserver = new IntersectionObserver(revealCallback, {
+                root: null,
+                threshold: 0.15,
+                rootMargin: "0px 0px -50px 0px"
+            });
+            
+            revealElements.forEach(el => revealObserver.observe(el));
+
+            // 3. Mouse Tracking Glow Effect on Cards
+            const cards = document.querySelectorAll('.service-card');
+            
+            cards.forEach(card => {
+                card.addEventListener('mousemove', e => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+                });
+            });
+
+            // 4. Parallax Effect on Mouse Move (Hero Section)
+            const heroInteractive = document.getElementById('hero-interactive');
+            const parallaxLayers = document.querySelectorAll('.parallax-layer');
+            
+            if(heroInteractive && parallaxLayers.length > 0) {
+                heroInteractive.addEventListener('mousemove', (e) => {
+                    const rect = heroInteractive.getBoundingClientRect();
+                    // Calcular la posición del mouse relativa al centro del contenedor (-1 a 1)
+                    const x = (e.clientX - rect.left - rect.width / 2) / (rect.width / 2);
+                    const y = (e.clientY - rect.top - rect.height / 2) / (rect.height / 2);
+
+                    parallaxLayers.forEach(layer => {
+                        const speed = layer.getAttribute('data-speed') || 0.1;
+                        const xOffset = x * 100 * speed;
+                        const yOffset = y * 100 * speed;
+                        
+                        // Aplicamos la transformación. Si ya tiene translate en el CSS (como la imagen central), hay que sumarlo.
+                        if(layer.classList.contains('transform') && layer.classList.contains('-translate-x-1/2')) {
+                             layer.style.transform = `translate(calc(-50% + ${xOffset}px), calc(-50% + ${yOffset}px))`;
+                        } else {
+                             layer.style.transform = `translate(${xOffset}px, ${yOffset}px)`;
+                        }
+                    });
+                });
+                
+                // Reset position on mouse leave
+                heroInteractive.addEventListener('mouseleave', () => {
+                    parallaxLayers.forEach(layer => {
+                        if(layer.classList.contains('transform') && layer.classList.contains('-translate-x-1/2')) {
+                             layer.style.transform = `translate(-50%, -50%)`;
+                        } else {
+                             layer.style.transform = `translate(0px, 0px)`;
+                        }
+                    });
+                });
+            }
+
+            // 5. Scroll Parallax on Background Shape (Nosotros Section)
+            const bgParallax = document.getElementById('bg-parallax');
+            window.addEventListener('scroll', () => {
+                const scrolled = window.scrollY;
+                if(bgParallax) {
+                    // El valor translateY cambia dependiendo del scroll
+                    bgParallax.style.transform = `translateY(${scrolled * 0.1}px) translateX(8rem) skewX(-15deg)`;
+                }
+            });
+        });
+
+        // 6. Menu Button Toggle (Mobile)
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuBtn = document.getElementById('menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            if (menuBtn && mobileMenu) {
+                menuBtn.addEventListener('click', () => {
+                    // Alterna la clase 'hidden' para mostrar u ocultar el menú
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+        });
+
+    </script>
+</body>
+</html>
