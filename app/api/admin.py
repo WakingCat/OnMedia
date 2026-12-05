@@ -86,3 +86,16 @@ def delete_keyword(keyword_id: int, db: Session = Depends(get_db)):
     db.delete(kw)
     db.commit()
     return {"status": "success"}
+
+@router.put("/users/{user_id}/password")
+def change_user_password(user_id: int, password_data: dict, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+
+    if "new_password" not in password_data or not password_data["new_password"]:
+        raise HTTPException(status_code=400, detail="Contraseña requerida")
+
+    user.password_hash = hash_password(password_data["new_password"])
+    db.commit()
+    return {"status": "success", "message": "Contraseña actualizada"}

@@ -8,6 +8,27 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased">
 
+    <!-- MODAL CAMBIAR CONTRASEÑA -->
+    <div id="changePasswordModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-lg w-full max-w-sm">
+            <h3 class="text-sm font-bold text-slate-900 mb-4">Cambiar Contraseña del Usuario</h3>
+            <form onsubmit="submitPasswordChange(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Usuario</label>
+                    <input type="email" id="changePasswordEmail" disabled class="w-full bg-slate-100 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva Contraseña</label>
+                    <input type="text" id="newPassword" required placeholder="Contraseña segura" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg text-xs uppercase">Actualizar</button>
+                    <button type="button" onclick="closePasswordModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-lg text-xs uppercase">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- LOGIN ADMINISTRADOR -->
     <div id="adminLoginScreen" class="fixed inset-0 z-50 bg-slate-100 flex items-center justify-center p-4">
         <div class="bg-white border border-slate-200 p-8 rounded-2xl shadow-lg w-full max-w-md">
@@ -203,7 +224,8 @@
                         <td class="px-6 py-4 text-slate-400 font-mono text-xs align-top">#${u.id}</td>
                         <td class="px-6 py-4 align-top">
                             <div class="font-bold text-slate-900">${u.company_name || 'Cliente'}</div>
-                            <div class="text-xs text-slate-500">${u.email}</div>
+                            <div class="text-xs text-slate-500 mb-2">${u.email}</div>
+                            <button onclick="openPasswordModal(${u.id}, '${u.email}')" class="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded">🔐 Cambiar Contraseña</button>
                         </td>
                         <td class="px-6 py-4 align-top">${kwsHtml}</td>
                     </tr>
@@ -282,6 +304,42 @@
             if (confirm('¿Eliminar esta palabra clave?')) {
                 await fetch(`/api/admin/keywords/${id}`, { method: 'DELETE', headers: authHeaders() });
                 loadUsers();
+            }
+        }
+
+        function openPasswordModal(userId, userEmail) {
+            document.getElementById('changePasswordModal').classList.remove('hidden');
+            document.getElementById('changePasswordEmail').value = userEmail;
+            document.getElementById('newPassword').value = '';
+            document.getElementById('newPassword').focus();
+            window.currentPasswordUserId = userId;
+        }
+
+        function closePasswordModal() {
+            document.getElementById('changePasswordModal').classList.add('hidden');
+            window.currentPasswordUserId = null;
+        }
+
+        async function submitPasswordChange(e) {
+            e.preventDefault();
+            const newPassword = document.getElementById('newPassword').value.trim();
+            if (!newPassword) {
+                alert('Ingresa una contraseña');
+                return;
+            }
+
+            const res = await fetch(`/api/admin/users/${window.currentPasswordUserId}/password`, {
+                method: 'PUT',
+                headers: authHeaders(),
+                body: JSON.stringify({ new_password: newPassword })
+            });
+
+            if (res.ok) {
+                alert('Contraseña actualizada correctamente');
+                closePasswordModal();
+            } else {
+                const err = await res.json();
+                alert(err.detail || 'Error al actualizar contraseña');
             }
         }
     </script>
