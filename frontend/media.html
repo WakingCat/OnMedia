@@ -393,10 +393,12 @@
         Chart.defaults.borderColor = '#e2e8f0';
 
         document.addEventListener('DOMContentLoaded', () => {
-            if (localStorage.getItem('onmedia_user_id')) {
+            const token = localStorage.getItem('onmedia_token');
+            const email = localStorage.getItem('onmedia_user_email');
+            if (token && email) {
                 document.getElementById('loginScreen').classList.add('hidden');
                 document.getElementById('dashboardContent').classList.remove('hidden');
-                document.getElementById('userGreeting').textContent = localStorage.getItem('onmedia_user_email');
+                document.getElementById('userGreeting').textContent = email;
                 fetchNews();
             }
         });
