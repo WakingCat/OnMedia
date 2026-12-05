@@ -106,8 +106,6 @@ def mark_match_as_read(match_id: int, current_user: User = Depends(get_current_u
 
 @app.post("/api/scrapers/run")
 def force_refresh(current_user: User = Depends(get_current_user)):
-    if current_user.role != "admin":
-        raise HTTPException(status_code=403, detail="Solo administradores pueden ejecutar scrapers")
     try:
         logger.info(f"🔄 Scraper ejecutado manualmente por {current_user.email}")
         run_all_scrapers()
