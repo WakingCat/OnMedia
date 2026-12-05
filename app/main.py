@@ -12,7 +12,7 @@ from app.core.security import hash_password
 from app.core.logger import logger
 from app.db.database import engine, SessionLocal, get_db
 from app.models.models import Base, User, MentionMatch
-from app.api import auth, admin, clipping
+from app.api import auth, admin, clipping, stats
 from app.api.deps import get_current_user
 from app.scrapers.runner import run_all_scrapers
 
@@ -75,6 +75,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(clipping.router)
+app.include_router(stats.router)
 
 os.makedirs("frontend/static/media_cache", exist_ok=True)
 app.mount("/static", StaticFiles(directory="frontend/static"), name="static")

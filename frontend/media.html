@@ -184,6 +184,32 @@
                 </div>
             </div>
 
+            <!-- PANEL DE ESTADÍSTICAS -->
+            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+                <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2 mb-6">
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    Estadísticas y Análisis
+                </h2>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2">
+                        <p class="text-xs font-medium text-slate-600 mb-3">Tendencia - Últimos 7 días</p>
+                        <div style="position: relative; height: 300px;">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-600 mb-3">Por Canal</p>
+                        <div style="position: relative; height: 300px;">
+                            <canvas id="channelChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 pt-6 border-t border-slate-200">
+                    <p class="text-xs font-medium text-slate-600 mb-3">Top 5 Palabras Clave</p>
+                    <div id="topKeywordsContainer" class="space-y-2"></div>
+                </div>
+            </div>
+
             <!-- TABLAS SEPARADAS EN FILAS VERTICALES CON SUS PROPIOS GRÁFICOS -->
             <div class="space-y-12">
                 
@@ -395,6 +421,7 @@
                 document.getElementById('dashboardContent').classList.remove('hidden');
                 document.getElementById('userGreeting').textContent = data.email;
                 fetchNews();
+                loadDashboardStats();
             } else {
                 document.getElementById('loginError').classList.remove('hidden');
             }
@@ -421,7 +448,8 @@
                 populateFilterDropdowns(data.keywords || [], globalAlerts);
                 updateTrendsWidget(data.keywords || []);
                 applyFilters();
-                
+                loadDashboardStats();
+
                 const now = new Date();
                 document.getElementById('lastUpdateText').textContent = `Actualizado: ${now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
             } catch (error) {
@@ -774,6 +802,94 @@
                 btn.disabled = false;
                 btn.innerHTML = originalText;
             }
+        }
+
+        async function loadDashboardStats() {
+            const token = localStorage.getItem('onmedia_token');
+            if (!token) return;
+
+            try {
+                const response = await fetch('/api/stats/dashboard', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!response.ok) return;
+
+                const data = await response.json();
+                renderStatsDashboard(data);
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+            }
+        }
+
+        function renderStatsDashboard(data) {
+            renderTrendChart(data.trend_7days);
+            renderChannelChart(data.by_channel);
+            renderTopKeywords(data.by_keyword);
+        }
+
+        function renderTrendChart(trendData) {
+            const ctx = document.getElementById('trendChart');
+            if (!ctx) return;
+            if (window.trendChartInstance) window.trendChartInstance.destroy();
+
+            window.trendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: trendData.map(d => d.date),
+                    datasets: [{
+                        label: 'Menciones',
+                        data: trendData.map(d => d.count),
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#3b82f6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: true } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function renderChannelChart(channelData) {
+            const ctx = document.getElementById('channelChart');
+            if (!ctx) return;
+            if (window.channelChartInstance) window.channelChartInstance.destroy();
+
+            const colors = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6'];
+            window.channelChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: channelData.map(d => d.channel),
+                    datasets: [{
+                        data: channelData.map(d => d.count),
+                        backgroundColor: colors.slice(0, channelData.length)
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: true, position: 'bottom' } }
+                }
+            });
+        }
+
+        function renderTopKeywords(keywordData) {
+            const container = document.getElementById('topKeywordsContainer');
+            if (!container) return;
+
+            container.innerHTML = keywordData.map((kw, idx) => `
+                <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                    <span class="text-xs font-medium text-slate-700">${idx + 1}. ${kw.keyword}</span>
+                    <span class="text-sm font-bold text-blue-600">${kw.count}</span>
+                </div>
+            `).join('');
         }
     </script>
 </body>
