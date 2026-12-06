@@ -1,8 +1,9 @@
 import os
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, EmailStr
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail
 from app.core.logger import logger
 
 router = APIRouter(prefix="/api/contact", tags=["Contacto"])
@@ -12,22 +13,21 @@ class ContactForm(BaseModel):
     email: EmailStr
     proyecto: str
 
-SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY")
-FROM_EMAIL = "arturo.martinez@onmedia.com.py"
-TO_EMAIL = "admin@onmedia.com.py"
+ZOHO_SMTP = "smtp.zoho.com"
+ZOHO_PORT = 465
+ZOHO_USER = "admin@onmedia.com.py"
+ZOHO_PASSWORD = os.getenv("ZOHO_SMTP_PASSWORD", "j5n0qSFauF0p")
+ADMIN_EMAIL = "admin@onmedia.com.py"
 
 @router.post("/send")
 def send_contact_email(form: ContactForm):
-    if not SENDGRID_API_KEY:
-        logger.error("❌ SENDGRID_API_KEY no configurada")
-        raise HTTPException(status_code=500, detail="Servicio de email no configurado")
-
     try:
-        message = Mail(
-            from_email=FROM_EMAIL,
-            to_emails=TO_EMAIL,
-            subject=f"Nuevo contacto: {form.nombre}",
-            plain_text_content=f"""
+        msg = MIMEMultipart()
+        msg['From'] = ZOHO_USER
+        msg['To'] = ADMIN_EMAIL
+        msg['Subject'] = f"Nuevo contacto: {form.nombre}"
+
+        body = f"""
 Nuevo contacto desde OnMedia:
 
 Nombre: {form.nombre}
@@ -36,16 +36,19 @@ Proyecto: {form.proyecto}
 
 ---
 Este email fue enviado desde el formulario de contacto de onmedia.com.py
-            """
-        )
+        """
 
-        sg = SendGridAPIClient(SENDGRID_API_KEY)
-        response = sg.send(message)
+        msg.attach(MIMEText(body, 'plain'))
 
-        logger.info(f"📧 Email enviado de {form.email} a {TO_EMAIL} (Status: {response.status_code})")
+        with smtplib.SMTP_SSL(ZOHO_SMTP, ZOHO_PORT, timeout=10) as server:
+            server.login(ZOHO_USER, ZOHO_PASSWORD)
+            server.send_message(msg)
+
+        logger.info(f"📧 Email enviado de {form.email} a {ADMIN_EMAIL} via Zoho SMTP")
         return {"status": "success", "message": "Email enviado correctamente"}
 
     except Exception as e:
-        logger.error(f"❌ Error enviando email con SendGrid: {e}")
+        logger.error(f"❌ Error enviando email con Zoho SMTP: {e}")
         raise HTTPException(status_code=500, detail="Error enviando email")
+
 
