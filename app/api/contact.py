@@ -13,7 +13,7 @@ class ContactForm(BaseModel):
     email: EmailStr
     proyecto: str
 
-ZOHO_SMTP = "smtp.zoho.com.py"
+ZOHO_SMTP = "smtp.zoho.com"
 ZOHO_PORT = 587
 ZOHO_USER = "admin@onmedia.com.py"
 ZOHO_PASSWORD = os.getenv("ZOHO_SMTP_PASSWORD", "j5n0qSFauF0p")
