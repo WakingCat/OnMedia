@@ -13,7 +13,7 @@ class ContactForm(BaseModel):
     proyecto: str
 
 SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY")
-FROM_EMAIL = "admin@onmedia.com.py"
+FROM_EMAIL = "arturo.martinez@onmedia.com.py"
 TO_EMAIL = "admin@onmedia.com.py"
 
 @router.post("/send")
