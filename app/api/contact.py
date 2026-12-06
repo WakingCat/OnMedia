@@ -13,7 +13,7 @@ class ContactForm(BaseModel):
 
 MAILGUN_API_KEY = os.getenv("MAILGUN_API_KEY")
 MAILGUN_DOMAIN = os.getenv("MAILGUN_DOMAIN")
-ADMIN_EMAIL = "admin@onmedia.com.py"
+ADMIN_EMAIL = os.getenv("CONTACT_TO_EMAIL", "arturo.martinez@onmedia.com.py")
 
 @router.post("/send")
 def send_contact_email(form: ContactForm):
