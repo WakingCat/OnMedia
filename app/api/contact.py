@@ -27,7 +27,7 @@ def send_contact_email(form: ContactForm):
         auth = ("api", MAILGUN_API_KEY)
 
         data = {
-            "from": f"OnMedia Contact <noreply@{MAILGUN_DOMAIN}>",
+            "from": f"Mailgun Sandbox <postmaster@{MAILGUN_DOMAIN}>",
             "to": ADMIN_EMAIL,
             "subject": f"Nuevo contacto: {form.nombre}",
             "text": f"""
