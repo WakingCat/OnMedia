@@ -1,7 +1,5 @@
 import os
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, EmailStr
 from app.core.logger import logger
@@ -13,21 +11,26 @@ class ContactForm(BaseModel):
     email: EmailStr
     proyecto: str
 
-ZOHO_SMTP = "smtp.zoho.com"
-ZOHO_PORT = 465
-ZOHO_USER = "admin@onmedia.com.py"
-ZOHO_PASSWORD = os.getenv("ZOHO_SMTP_PASSWORD", "j5n0qSFauF0p")
+MAILGUN_API_KEY = os.getenv("MAILGUN_API_KEY")
+MAILGUN_DOMAIN = os.getenv("MAILGUN_DOMAIN")
 ADMIN_EMAIL = "admin@onmedia.com.py"
 
 @router.post("/send")
 def send_contact_email(form: ContactForm):
-    try:
-        msg = MIMEMultipart()
-        msg['From'] = ZOHO_USER
-        msg['To'] = ADMIN_EMAIL
-        msg['Subject'] = f"Nuevo contacto: {form.nombre}"
+    if not MAILGUN_API_KEY or not MAILGUN_DOMAIN:
+        logger.error("❌ Mailgun credentials not configured")
+        raise HTTPException(status_code=500, detail="Email service not configured")
 
-        body = f"""
+    try:
+        url = f"https://api.mailgun.net/v3/{MAILGUN_DOMAIN}/messages"
+
+        auth = ("api", MAILGUN_API_KEY)
+
+        data = {
+            "from": f"OnMedia Contact <noreply@{MAILGUN_DOMAIN}>",
+            "to": ADMIN_EMAIL,
+            "subject": f"Nuevo contacto: {form.nombre}",
+            "text": f"""
 Nuevo contacto desde OnMedia:
 
 Nombre: {form.nombre}
@@ -36,19 +39,21 @@ Proyecto: {form.proyecto}
 
 ---
 Este email fue enviado desde el formulario de contacto de onmedia.com.py
-        """
+            """
+        }
 
-        msg.attach(MIMEText(body, 'plain'))
+        response = requests.post(url, auth=auth, data=data, timeout=10)
 
-        with smtplib.SMTP_SSL(ZOHO_SMTP, ZOHO_PORT, timeout=10) as server:
-            server.login(ZOHO_USER, ZOHO_PASSWORD)
-            server.send_message(msg)
-
-        logger.info(f"📧 Email enviado de {form.email} a {ADMIN_EMAIL} via Zoho SMTP")
-        return {"status": "success", "message": "Email enviado correctamente"}
+        if response.status_code == 200:
+            logger.info(f"📧 Email enviado de {form.email} a {ADMIN_EMAIL} via Mailgun")
+            return {"status": "success", "message": "Email enviado correctamente"}
+        else:
+            logger.error(f"❌ Mailgun error: {response.status_code} - {response.text}")
+            raise HTTPException(status_code=500, detail="Error enviando email")
 
     except Exception as e:
-        logger.error(f"❌ Error enviando email con Zoho SMTP: {e}")
+        logger.error(f"❌ Error enviando email con Mailgun: {e}")
         raise HTTPException(status_code=500, detail="Error enviando email")
+
 
 
