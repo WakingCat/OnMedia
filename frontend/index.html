@@ -584,12 +584,23 @@
             const proyecto = document.getElementById('contactProyecto').value.trim();
             const statusEl = document.getElementById('contactStatus');
 
-            if (!nombre || !email || !proyecto) {
-                statusEl.textContent = '❌ Por favor completa todos los campos';
-                statusEl.classList.remove('hidden', 'text-green-400');
-                statusEl.classList.add('text-red-400');
+            if (!statusEl) {
+                console.error('contactStatus element not found');
                 return;
             }
+
+            if (!nombre || !email || !proyecto) {
+                statusEl.textContent = '❌ Por favor completa todos los campos';
+                statusEl.classList.remove('hidden');
+                statusEl.classList.add('text-red-400');
+                statusEl.classList.remove('text-green-400');
+                return;
+            }
+
+            statusEl.textContent = '📤 Enviando...';
+            statusEl.classList.remove('hidden');
+            statusEl.classList.remove('text-red-400');
+            statusEl.classList.add('text-blue-400');
 
             try {
                 const res = await fetch('/api/contact/send', {
@@ -600,18 +611,20 @@
 
                 if (res.ok) {
                     statusEl.textContent = '✅ Mensaje enviado correctamente';
-                    statusEl.classList.remove('hidden', 'text-red-400');
+                    statusEl.classList.remove('text-blue-400', 'text-red-400');
                     statusEl.classList.add('text-green-400');
                     document.getElementById('contactForm').reset();
                     setTimeout(() => statusEl.classList.add('hidden'), 5000);
                 } else {
-                    statusEl.textContent = '❌ Error al enviar. Intenta de nuevo';
-                    statusEl.classList.remove('hidden', 'text-green-400');
+                    const error = await res.json().catch(() => ({}));
+                    statusEl.textContent = `❌ ${error.detail || 'Error al enviar. Intenta de nuevo'}`;
+                    statusEl.classList.remove('text-blue-400', 'text-green-400');
                     statusEl.classList.add('text-red-400');
                 }
             } catch (err) {
+                console.error('Contact form error:', err);
                 statusEl.textContent = '❌ Error de conexión';
-                statusEl.classList.remove('hidden', 'text-green-400');
+                statusEl.classList.remove('text-blue-400', 'text-green-400');
                 statusEl.classList.add('text-red-400');
             }
         }
