@@ -1,13 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-  <!-- Círculo degradado azul-cyan (sin fondo) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Gradiente púrpura a cyan -->
   <defs>
-    <radialGradient id="grad" cx="40%" cy="40%">
-      <stop offset="0%" style="stop-color:#2196F3;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#00BCD4;stop-opacity:1" />
+    <radialGradient id="grad" cx="45%" cy="45%">
+      <stop offset="0%" style="stop-color:#6366f1;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#3b82f6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#06b6d4;stop-opacity:1" />
     </radialGradient>
   </defs>
-  <circle cx="100" cy="100" r="70" fill="url(#grad)"/>
-
-  <!-- Punto negro en el centro -->
-  <circle cx="100" cy="100" r="20" fill="#000000"/>
+  <circle cx="128" cy="128" r="110" fill="url(#grad)"/>
+  <circle cx="128" cy="128" r="40" fill="#000000"/>
 </svg>
