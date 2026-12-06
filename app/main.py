@@ -43,7 +43,7 @@ async def background_scraper_loop():
         try:
             logger.debug("⏰ Ejecutando ciclo de scrapers...")
             await asyncio.to_thread(run_all_scrapers)
-            await asyncio.sleep(3600)
+            await asyncio.sleep(86400)
         except Exception as e:
             logger.error(f"Error en background scraper: {e}", exc_info=True)
             await asyncio.sleep(60)
