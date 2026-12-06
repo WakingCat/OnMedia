@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Fondo morado -->
+  <rect width="200" height="200" fill="#4a148c"/>
+
+  <!-- Círculo degradado azul-cyan -->
+  <defs>
+    <radialGradient id="grad" cx="40%" cy="40%">
+      <stop offset="0%" style="stop-color:#2196F3;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#00BCD4;stop-opacity:1" />
+    </radialGradient>
+  </defs>
+  <circle cx="100" cy="100" r="70" fill="url(#grad)"/>
+
+  <!-- Punto negro en el centro -->
+  <circle cx="100" cy="100" r="20" fill="#000000"/>
+</svg>
