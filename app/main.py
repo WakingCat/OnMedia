@@ -86,6 +86,11 @@ app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
 def serve_index():
     return FileResponse("frontend/index.html")
 
+@app.get("/links")
+@app.get("/links.html")
+def serve_links():
+    return FileResponse("frontend/links.html")
+
 @app.get("/admin.html")
 def serve_admin():
     return FileResponse("frontend/admin.html")
