@@ -440,8 +440,8 @@
                         <div class="group">
                             <textarea id="contactProyecto" placeholder="Cuéntanos sobre tu marca o campaña..." rows="4" class="w-full bg-brand-dark/50 border border-gray-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-brand-primary transition-colors group-hover:border-gray-700 resize-none" required></textarea>
                         </div>
-                        <button type="button" onclick="sendContactEmail()" class="btn-glow w-full py-4 rounded-lg font-bold text-white tracking-wide mt-2">
-                            Enviar Mensaje
+                        <button type="button" onclick="sendContactWhatsApp()" class="btn-glow w-full py-4 rounded-lg font-bold text-white tracking-wide mt-2">
+                            Enviar por WhatsApp
                         </button>
                         <p id="contactStatus" class="text-sm text-gray-400 text-center hidden"></p>
                     </form>
@@ -578,7 +578,7 @@
             }
         });
 
-        async function sendContactEmail() {
+        function sendContactWhatsApp() {
             const nombre = document.getElementById('contactNombre').value.trim();
             const email = document.getElementById('contactEmail').value.trim();
             const proyecto = document.getElementById('contactProyecto').value.trim();
@@ -597,36 +597,12 @@
                 return;
             }
 
-            statusEl.textContent = '📤 Enviando...';
-            statusEl.classList.remove('hidden');
-            statusEl.classList.remove('text-red-400');
-            statusEl.classList.add('text-blue-400');
+            const mensaje = `Hola OnMedia, soy ${nombre}.\nCorreo: ${email}\n\n${proyecto}`;
+            window.open(`https://wa.me/595984026555?text=${encodeURIComponent(mensaje)}`, '_blank', 'noopener');
 
-            try {
-                const res = await fetch('/api/contact/send', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nombre, email, proyecto })
-                });
-
-                if (res.ok) {
-                    statusEl.textContent = '✅ Mensaje enviado correctamente';
-                    statusEl.classList.remove('text-blue-400', 'text-red-400');
-                    statusEl.classList.add('text-green-400');
-                    document.getElementById('contactForm').reset();
-                    setTimeout(() => statusEl.classList.add('hidden'), 5000);
-                } else {
-                    const error = await res.json().catch(() => ({}));
-                    statusEl.textContent = `❌ ${error.detail || 'Error al enviar. Intenta de nuevo'}`;
-                    statusEl.classList.remove('text-blue-400', 'text-green-400');
-                    statusEl.classList.add('text-red-400');
-                }
-            } catch (err) {
-                console.error('Contact form error:', err);
-                statusEl.textContent = '❌ Error de conexión';
-                statusEl.classList.remove('text-blue-400', 'text-green-400');
-                statusEl.classList.add('text-red-400');
-            }
+            statusEl.textContent = '✅ Abrimos WhatsApp: presiona enviar para completar';
+            statusEl.classList.remove('hidden', 'text-red-400');
+            statusEl.classList.add('text-green-400');
         }
 
     </script>
