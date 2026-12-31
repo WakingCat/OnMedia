@@ -126,6 +126,15 @@
                         </select>
                     </div>
                     <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tipo de Radar</label>
+                        <select id="filterCategory" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="ALL">Todos los radares</option>
+                            <option value="Marca">Marca propia</option>
+                            <option value="Competencia">Competencia</option>
+                            <option value="Sector">Tema</option>
+                        </select>
+                    </div>
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tipo de Medio</label>
                         <select id="filterChannelType" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                             <option value="ALL">Todos los canales</option>
@@ -171,6 +180,26 @@
                     </div>
                 </div>
                 <p id="filterDateError" class="text-xs text-red-600 mt-2 hidden">La fecha inicial no puede ser posterior a la fecha final.</p>
+            </div>
+
+            <div id="competitivePanel" class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Radar Competitivo</h2>
+                        <p class="text-xs text-slate-500 mt-1">Share of voice y sentimiento en el período filtrado.</p>
+                    </div>
+                    <span id="competitiveLeader" class="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">Sin datos comparables</span>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-3">Share of Voice por Radar</p>
+                        <div id="shareOfVoiceList" class="space-y-2"></div>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-3">Lectura Competitiva</p>
+                        <div id="competitiveInsights" class="space-y-2 text-xs text-slate-600"></div>
+                    </div>
+                </div>
             </div>
 
             <!-- MÉTRICAS PRINCIPALES -->
@@ -490,6 +519,7 @@
         function applyFilters() {
             const searchTxt = document.getElementById('filterSearch').value.toLowerCase().trim();
             const selectedKw = document.getElementById('filterKeyword').value;
+            const selectedCategory = document.getElementById('filterCategory').value;
             const selectedType = document.getElementById('filterChannelType').value;
             const selectedSrc = document.getElementById('filterSource').value;
             const selectedLvl = document.getElementById('filterLevel').value;
@@ -512,6 +542,7 @@
             filteredAlerts = globalAlerts.filter(a => {
                 if (searchTxt && !a.headline.toLowerCase().includes(searchTxt) && !a.source.toLowerCase().includes(searchTxt)) return false;
                 if (selectedKw !== 'ALL' && a.keyword !== selectedKw) return false;
+                if (selectedCategory !== 'ALL' && a.category !== selectedCategory) return false;
                 if (selectedType !== 'ALL' && a.channel_type !== selectedType) return false;
                 if (selectedSrc !== 'ALL' && a.source !== selectedSrc) return false;
                 if (selectedLvl !== 'ALL' && a.level !== selectedLvl) return false;
@@ -530,6 +561,7 @@
 
             updateMetrics(filteredAlerts);
             updateDashboardStats(filteredAlerts);
+            updateCompetitivePanel(filteredAlerts);
             updateAllCharts(filteredAlerts);
             renderTable();
         }
@@ -537,6 +569,7 @@
         function resetFilters() {
             document.getElementById('filterSearch').value = '';
             document.getElementById('filterKeyword').value = 'ALL';
+            document.getElementById('filterCategory').value = 'ALL';
             document.getElementById('filterChannelType').value = 'ALL';
             document.getElementById('filterSource').value = 'ALL';
             document.getElementById('filterLevel').value = 'ALL';
@@ -556,7 +589,7 @@
             container.innerHTML = keywords.map(kw => {
                 const safeLevel = kw.level.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
                 return `<button onclick="quickFilterKeyword('${kw.keyword.toUpperCase()}')" class="px-2.5 py-1 rounded-md text-xs font-semibold badge-${safeLevel} flex items-center gap-1 uppercase hover:opacity-80 transition-opacity cursor-pointer" title="Filtrar por ${kw.keyword}">
-                    ${kw.keyword} <span class="opacity-70 text-[10px] lowercase font-normal">(${kw.level})</span>
+                    ${kw.keyword} <span class="opacity-70 text-[10px] lowercase font-normal">(${kw.category === 'Sector' ? 'tema' : kw.category.toLowerCase()} · ${kw.level})</span>
                 </button>`;
             }).join('');
         }
@@ -613,6 +646,66 @@
             document.getElementById('metricCritical').textContent = counts.Critica;
             document.getElementById('metricHigh').textContent = counts.Alta;
             document.getElementById('metricMedium').textContent = counts.Media;
+        }
+
+        function updateCompetitivePanel(alerts) {
+            const counts = {};
+            alerts.forEach(alert => {
+                const key = alert.keyword;
+                if (!counts[key]) {
+                    counts[key] = {
+                        keyword: key,
+                        category: alert.category || 'Marca',
+                        total: 0,
+                        positive: 0,
+                        neutral: 0,
+                        negative: 0
+                    };
+                }
+                counts[key].total++;
+                const sentiment = (alert.sentiment || 'Neutro').toLowerCase();
+                if (sentiment === 'positivo' || sentiment === 'positive') counts[key].positive++;
+                else if (sentiment === 'negativo' || sentiment === 'negative') counts[key].negative++;
+                else counts[key].neutral++;
+            });
+
+            const rows = Object.values(counts).sort((a, b) => b.total - a.total);
+            const total = rows.reduce((sum, row) => sum + row.total, 0);
+            const list = document.getElementById('shareOfVoiceList');
+            const insights = document.getElementById('competitiveInsights');
+            const leader = document.getElementById('competitiveLeader');
+
+            if (!rows.length) {
+                list.innerHTML = '<p class="text-xs text-slate-400">No hay menciones en este período.</p>';
+                insights.innerHTML = '<p>No hay datos para comparar.</p>';
+                leader.textContent = 'Sin datos comparables';
+                return;
+            }
+
+            list.innerHTML = rows.map(row => {
+                const share = total ? (row.total / total * 100) : 0;
+                const category = row.category === 'Sector' ? 'Tema' : row.category;
+                return `<div class="border border-slate-200 rounded-lg p-3">
+                    <div class="flex items-center justify-between gap-3 mb-2">
+                        <span class="font-semibold text-slate-700">${row.keyword}</span>
+                        <span class="text-xs text-slate-500">${category} · ${share.toFixed(1)}%</span>
+                    </div>
+                    <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-blue-600 rounded-full" style="width:${share}%"></div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            const top = rows[0];
+            const own = rows.filter(row => row.category === 'Marca').reduce((sum, row) => sum + row.total, 0);
+            const competitors = rows.filter(row => row.category === 'Competencia').reduce((sum, row) => sum + row.total, 0);
+            const negatives = rows.reduce((sum, row) => sum + row.negative, 0);
+            leader.textContent = `${top.keyword} lidera · ${(top.total / total * 100).toFixed(1)}% SOV`;
+            insights.innerHTML = `
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3"><span class="font-semibold">Marca propia:</span> ${own} menciones frente a ${competitors} de competidores.</div>
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3"><span class="font-semibold">Brecha competitiva:</span> ${own - competitors >= 0 ? '+' : ''}${own - competitors} menciones.</div>
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3"><span class="font-semibold">Riesgo:</span> ${negatives} menciones negativas detectadas.</div>
+            `;
         }
 
         function updateDashboardStats(alerts) {
