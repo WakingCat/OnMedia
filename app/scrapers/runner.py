@@ -1,4 +1,6 @@
 from datetime import datetime, timezone
+import re
+from unicodedata import normalize
 from sqlalchemy.exc import IntegrityError
 from app.db.database import SessionLocal
 from app.models.models import Keyword, Mention, MentionMatch
@@ -11,15 +13,96 @@ from app.scrapers.media_official_scraper import fetch_all_media_official
 
 BRAND_BLACKLIST = ["amandau.com", "nestle.com", "recetasnestle", "gridohelados"]
 
+
+def _normalized_title(title: str) -> str:
+    text = normalize("NFKD", title).encode("ascii", "ignore").decode().casefold()
+    return " ".join(re.sub(r"[^\w\s]", " ", text).split())
+
+
+def _remove_unverifiable_google_mentions(db) -> int:
+    mentions = (
+        db.query(Mention)
+        .filter(Mention.channel_type == "PRENSA", Mention.url.like("%news.google.com%"))
+        .all()
+    )
+    mention_ids = {mention.id for mention in mentions}
+    if mention_ids:
+        db.query(MentionMatch).filter(
+            MentionMatch.mention_id.in_(mention_ids)
+        ).delete(synchronize_session=False)
+    for mention in mentions:
+        db.delete(mention)
+    return len(mentions)
+
+
+def _normalized_source(source_name: str) -> str:
+    text = _normalized_title(source_name)
+    ignored = {"diario", "paraguay", "digital", "www", "com", "py"}
+    return " ".join(word for word in text.split() if word not in ignored)
+
+
+def _remove_duplicate_press_mentions(db) -> int:
+    groups = {}
+    mentions = db.query(Mention).filter(Mention.channel_type == "PRENSA").all()
+    for mention in mentions:
+        key = (
+            _normalized_source(mention.source_name or ""),
+            _normalized_title(mention.title or ""),
+        )
+        if key[0] and key[1]:
+            groups.setdefault(key, []).append(mention)
+
+    removed = 0
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+
+        group.sort(
+            key=lambda mention: (
+                mention.published_at is None,
+                mention.published_at or datetime.max,
+                mention.id,
+            )
+        )
+        keeper = group[0]
+        keeper_matches = {
+            match.keyword_id
+            for match in db.query(MentionMatch).filter(
+                MentionMatch.mention_id == keeper.id
+            ).all()
+        }
+
+        for duplicate in group[1:]:
+            matches = db.query(MentionMatch).filter(
+                MentionMatch.mention_id == duplicate.id
+            ).all()
+            for match in matches:
+                if match.keyword_id in keeper_matches:
+                    db.delete(match)
+                else:
+                    match.mention_id = keeper.id
+                    keeper_matches.add(match.keyword_id)
+            db.flush()
+            db.delete(duplicate)
+            removed += 1
+
+    return removed
+
+
 def _save_alerts(db, alerts: list[dict], active_keywords: list[Keyword]) -> int:
     saved_matches = 0
     now_utc = datetime.now(timezone.utc)
+    seen_titles = set()
 
     for item in alerts:
         url = (item.get("url") or "").strip()
         title = (item.get("title") or "").strip()
         if not url or not title:
             continue
+        title_key = _normalized_title(title)
+        if title_key in seen_titles:
+            continue
+        seen_titles.add(title_key)
 
         if any(brand in url.lower() for brand in BRAND_BLACKLIST):
             continue
@@ -83,6 +166,13 @@ def run_all_scrapers():
             return
 
         logger.info(f"📡 Monitoreando {len(active_keywords)} palabras clave")
+
+        removed_mentions = _remove_unverifiable_google_mentions(db)
+        if removed_mentions:
+            logger.info(f"🧹 Prensa no verificable eliminada: {removed_mentions}")
+        removed_duplicates = _remove_duplicate_press_mentions(db)
+        if removed_duplicates:
+            logger.info(f"🧹 Menciones de prensa duplicadas eliminadas: {removed_duplicates}")
 
         web_alerts = fetch_all_web(active_keywords)
         logger.info(f"🌐 Web: {len(web_alerts)} resultados")
