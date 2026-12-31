@@ -26,9 +26,19 @@ def fetch_social_serper(keyword: str) -> List[dict]:
     headers = {"X-API-KEY": SERPER_API_KEY, "Content-Type": "application/json"}
 
     for platform_name, domain in SOCIAL_DOMAINS:
-        query = f'site:{domain} "{clean_kw}"'
+        query = (
+            f'site:{domain} "{clean_kw}" '
+            '("Paraguay" OR "Asunción" OR "paraguayo" OR "paraguaya")'
+        )
 
-        payload = {"q": query, "gl": "py", "hl": "es", "num": 10, "tbs": "qdr:w"}
+        payload = {
+            "q": query,
+            "gl": "py",
+            "location": "Paraguay",
+            "hl": "es",
+            "num": 10,
+            "tbs": "qdr:w",
+        }
 
         try:
             res = requests.post(url, headers=headers, json=payload, timeout=15)
@@ -59,9 +69,13 @@ def fetch_social_serper(keyword: str) -> List[dict]:
     return alerts
 
 def fetch_all_social(active_keywords) -> List[dict]:
-    """Buscar en TODAS las redes sociales sin filtros de cuentas"""
+    """Buscar marcas y competidores en redes sociales de Paraguay."""
     collected_social = []
-    unique_terms = {kw.term.strip().lower() for kw in active_keywords if kw.term}
+    unique_terms = {
+        kw.term.strip().lower()
+        for kw in active_keywords
+        if kw.term and getattr(kw, "category", "Marca") in {"Marca", "Competencia"}
+    }
     for term in unique_terms:
         collected_social.extend(fetch_social_serper(term))
     return collected_social

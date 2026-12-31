@@ -63,7 +63,11 @@ def fetch_broad_web(keyword: str) -> List[dict]:
 
 def fetch_all_web(active_keywords) -> List[dict]:
     collected = []
-    unique_terms = {kw.term.strip().lower() for kw in active_keywords if kw.term}
+    unique_terms = {
+        kw.term.strip().lower()
+        for kw in active_keywords
+        if kw.term and getattr(kw, "category", "Marca") in {"Marca", "Competencia"}
+    }
     for term in unique_terms:
         collected.extend(fetch_broad_web(term))
     return collected

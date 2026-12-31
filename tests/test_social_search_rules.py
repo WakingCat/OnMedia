@@ -1,0 +1,77 @@
+from types import SimpleNamespace
+
+from app.scrapers.media_official_scraper import fetch_all_media_official
+from app.scrapers.social_scraper import fetch_all_social
+from app.scrapers.web_scraper import fetch_all_web
+
+
+def _keywords():
+    return [
+        SimpleNamespace(term="Matiris", category="Marca"),
+        SimpleNamespace(term="Raid", category="Competencia"),
+        SimpleNamespace(term="mosquitos", category="Sector"),
+    ]
+
+
+def test_general_social_search_excludes_topic_keywords(monkeypatch):
+    terms = []
+    monkeypatch.setattr(
+        "app.scrapers.social_scraper.fetch_social_serper",
+        lambda term: terms.append(term) or [],
+    )
+
+    fetch_all_social(_keywords())
+
+    assert set(terms) == {"matiris", "raid"}
+    assert "mosquitos" not in terms
+
+
+def test_general_web_search_excludes_topic_keywords(monkeypatch):
+    terms = []
+    monkeypatch.setattr(
+        "app.scrapers.web_scraper.fetch_broad_web",
+        lambda term: terms.append(term) or [],
+    )
+
+    fetch_all_web(_keywords())
+
+    assert set(terms) == {"matiris", "raid"}
+
+
+def test_official_media_search_includes_brand_competitor_and_topic(monkeypatch):
+    terms = []
+    monkeypatch.setattr(
+        "app.scrapers.media_official_scraper.fetch_media_posts",
+        lambda term: terms.append(term) or [],
+    )
+
+    fetch_all_media_official(_keywords())
+
+    assert set(terms) == {"matiris", "raid", "mosquitos"}
+
+
+def test_general_social_query_targets_paraguay(monkeypatch):
+    monkeypatch.setattr("app.scrapers.social_scraper.SERPER_API_KEY", "test")
+    payloads = []
+
+    class Response:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"organic": []}
+
+    def post(url, headers, json, timeout):
+        payloads.append(json)
+        return Response()
+
+    monkeypatch.setattr("app.scrapers.social_scraper.requests.post", post)
+
+    from app.scrapers.social_scraper import fetch_social_serper
+
+    fetch_social_serper("Matiris")
+
+    assert len(payloads) == 4
+    assert all(payload["gl"] == "py" for payload in payloads)
+    assert all(payload["location"] == "Paraguay" for payload in payloads)
+    assert all("Paraguay" in payload["q"] for payload in payloads)
