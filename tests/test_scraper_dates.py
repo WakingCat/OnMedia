@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 from app.scrapers.date_utils import extract_publication_date, parse_publication_date
 from app.scrapers.rss_scraper import (
+    _direct_press_url,
     _is_allowed_press_url,
     _parse_pub_date,
     fetch_press_serper_news,
@@ -60,6 +61,14 @@ def test_only_accepts_direct_local_press_links():
         "https://news.google.com/rss/articles/redireccion"
     )
     assert not _is_allowed_press_url("https://sitio-extranjero.example/noticia")
+
+
+def test_extracts_original_article_from_bing_redirect():
+    redirect = (
+        "https://www.bing.com/news/apiclick.aspx?"
+        "url=https%3A%2F%2Fwww.abc.com.py%2Feconomia%2Fnoticia%2F"
+    )
+    assert _direct_press_url(redirect) == "https://www.abc.com.py/economia/noticia/"
 
 
 def test_serper_news_requires_a_verifiable_article_date(monkeypatch):

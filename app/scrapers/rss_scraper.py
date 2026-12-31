@@ -1,6 +1,7 @@
 import os
+import feedparser
 from typing import List
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree as ET
 import requests
 from app.core.config import settings
@@ -59,6 +60,68 @@ def _is_allowed_press_url(url: str) -> bool:
         hostname == domain or hostname.endswith(f".{domain}")
         for domain in ALLOWED_PRESS
     )
+
+
+def _direct_press_url(redirect_url: str) -> str:
+    parsed = urlsplit(redirect_url)
+    target = parse_qs(parsed.query).get("url", [""])[0]
+    return target if target else redirect_url
+
+
+def _source_display_name(source: str) -> str:
+    normalized = (source or "").strip()
+    names = {
+        "abc color": "ABC Color",
+        "www.ultimahora.com": "Última Hora",
+        "ultimahora.com": "Última Hora",
+        "la nación": "La Nación",
+        "5días paraguay": "5Días Paraguay",
+    }
+    return names.get(normalized.casefold(), normalized or "Prensa Digital")
+
+
+def fetch_bing_news(keyword: str) -> List[dict]:
+    sites = " OR ".join(f"site:{domain}" for domain in ALLOWED_PRESS)
+    params = {
+        "q": f"{keyword.strip()} ({sites})",
+        "format": "rss",
+        "setlang": "es",
+        "cc": "py",
+    }
+    try:
+        response = requests.get(
+            "https://www.bing.com/news/search",
+            params=params,
+            headers=HEADERS,
+            timeout=20,
+        )
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        print(f"⚠️ Error conexión Bing News ({keyword}): {exc}")
+        return []
+
+    alerts = []
+    parsed = feedparser.parse(response.content)
+    for entry in parsed.entries:
+        link = _direct_press_url((entry.get("link") or "").strip())
+        title = (entry.get("title") or "").strip()
+        if not link or not title or not _is_allowed_press_url(link):
+            continue
+
+        published_at = _article_publication_date(link)
+        if published_at is None:
+            continue
+
+        alerts.append({
+            "url": link,
+            "channel_type": "PRENSA",
+            "source_name": _source_display_name(entry.get("news_source", "")),
+            "title": title,
+            "summary": (entry.get("summary") or title)[:500],
+            "media_url": "",
+            "published_at": published_at,
+        })
+    return alerts
 
 
 def fetch_rss_feed(source_name: str, feed_url: str, keywords_lower: List[str]) -> List[dict]:
@@ -182,7 +245,12 @@ def fetch_all_rss(active_keywords) -> List[dict]:
 
     for term in keywords_lower:
         news_items = fetch_press_serper_news(term)
-        print(f"   [Prensa News:{term}] Encontrados: {len(news_items)}")
+        bing_items = fetch_bing_news(term)
+        print(
+            f"   [Prensa News:{term}] Encontrados: "
+            f"{len(news_items) + len(bing_items)}"
+        )
         collected.extend(news_items)
+        collected.extend(bing_items)
 
     return collected
