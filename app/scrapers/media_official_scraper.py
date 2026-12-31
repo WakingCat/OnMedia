@@ -3,6 +3,7 @@ import requests
 from typing import List
 from app.core.logger import logger
 from app.scrapers.social_dates import publication_date_from_item
+from app.scrapers.social_relevance import is_relevant_social_result
 
 SERPER_API_KEY = os.getenv("SERPER_API_KEY", "")
 
@@ -94,8 +95,14 @@ def fetch_media_posts(keyword: str) -> List[dict]:
                             for media_name, account_id in accounts
                             if account_id.lower() in link.lower()
                         ),
-                        ("Medio paraguayo", ""),
+                        None,
                     )
+                    if matched_account is None:
+                        logger.info(f"📱 Descartado fuera de cuenta oficial: {link}")
+                        continue
+                    if not is_relevant_social_result(item, clean_kw):
+                        logger.info(f"📱 Descartado por contexto: {title[:60]}")
+                        continue
 
                     media_name, account_id = matched_account
                     alerts.append({

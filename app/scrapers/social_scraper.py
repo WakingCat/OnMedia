@@ -4,6 +4,7 @@ import requests
 from dotenv import load_dotenv
 from app.core.logger import logger
 from app.scrapers.social_dates import publication_date_from_item
+from app.scrapers.social_relevance import is_relevant_social_result
 
 load_dotenv()
 
@@ -51,6 +52,9 @@ def fetch_social_serper(keyword: str) -> List[dict]:
                     snippet = item.get("snippet", "")
 
                     if not link or not title:
+                        continue
+                    if not is_relevant_social_result(item, clean_kw):
+                        logger.info(f"📱 Descartado por contexto: {title[:60]}")
                         continue
 
                     alerts.append({

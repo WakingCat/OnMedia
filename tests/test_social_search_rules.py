@@ -5,6 +5,7 @@ from app.scrapers.social_scraper import fetch_all_social
 from app.scrapers.web_scraper import fetch_all_web
 from app.scrapers.social_dates import publication_date_from_item
 from datetime import datetime, timezone
+from app.scrapers.social_relevance import is_relevant_social_result
 
 
 def _keywords():
@@ -97,3 +98,52 @@ def test_social_date_decodes_x_status_id():
         "https://x.com/nanduti/status/2136831735308411105",
     )
     assert result == datetime(2026, 12, 26, 14, 29, 20, 768000, tzinfo=timezone.utc)
+
+
+def test_rejects_unrelated_social_sidebar_result():
+    assert not is_relevant_social_result(
+        {
+            "title": "Teodoro Quiñones",
+            "snippet": (
+                "Asadito sin ñati y una buena birrita. "
+                "Matiris Paraguay. Teodoro Quiñones. PLANOS de CASAS gratis."
+            ),
+        },
+        "Matiris",
+    )
+
+
+def test_rejects_foreign_brand_profile_result():
+    assert not is_relevant_social_result(
+        {
+            "title": "Reel by Orkin Nicaragua",
+            "snippet": (
+                "Video by Matiris Bolivia on December 21, 2026. "
+                "Pest control in Nicaragua."
+            ),
+        },
+        "Matiris",
+    )
+
+
+def test_accepts_paraguayan_brand_post():
+    assert is_relevant_social_result(
+        {
+            "title": "Prevení y protegé tu casa",
+            "snippet": (
+                "Photo by Matiris Paraguay on December 17, 2026. "
+                "MATIRIS, aliado para prevenir alacranes."
+            ),
+        },
+        "Matiris",
+    )
+
+
+def test_accepts_keyword_in_real_title():
+    assert is_relevant_social_result(
+        {
+            "title": "MATIRIS: nuevas soluciones para el hogar",
+            "snippet": "Conocé las alternativas disponibles en Paraguay.",
+        },
+        "Matiris",
+    )
