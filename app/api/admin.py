@@ -10,6 +10,36 @@ from app.api.deps import get_current_admin
 
 router = APIRouter(prefix="/api/admin", tags=["Administración"], dependencies=[Depends(get_current_admin)])
 
+
+@router.get("/integrations")
+def integration_status():
+    return {
+        "serper": {
+            "configured": bool(settings.SERPER_API_KEY),
+            "used_by": ["web", "social", "official_media", "press_discovery"],
+        },
+        "youtube": {
+            "configured": bool(settings.YOUTUBE_API_KEY),
+            "used_by": ["tv"],
+        },
+        "whatsapp": {
+            "configured": bool(
+                settings.WHATSAPP_PHONE_NUMBER_ID
+                and settings.WHATSAPP_ACCESS_TOKEN
+            ),
+            "used_by": ["alerts"],
+        },
+        "zoho": {
+            "configured": bool(
+                settings.ZOHO_SMTP_USERNAME
+                and settings.ZOHO_SMTP_PASSWORD
+                and settings.ZOHO_ALERT_FROM
+            ),
+            "used_by": ["alerts"],
+        },
+    }
+
+
 @router.post("/users")
 def create_client(user_in: UserCreate, db: Session = Depends(get_db)):
     email_clean = user_in.email.lower().strip()

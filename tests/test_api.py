@@ -45,7 +45,7 @@ def admin_user(db: sessionmaker = TestingSessionLocal()):
     return admin
 
 @pytest.fixture
-def admin_token():
+def admin_token(admin_user):
     response = client.post(
         "/api/auth/login",
         json={"email": "admin@test.com", "password": "test123"}
@@ -88,6 +88,17 @@ class TestAdmin:
             }
         )
         assert response.status_code == 200
+
+    def test_integration_status_does_not_expose_secrets(self, admin_token):
+        response = client.get(
+            "/api/admin/integrations",
+            headers={"Authorization": f"Bearer {admin_token}"}
+        )
+
+        assert response.status_code == 200
+        assert "configured" in response.json()["serper"]
+        assert "key" not in response.json()["serper"]
+        assert "access_token" not in response.json()["whatsapp"]
 
 class TestClipping:
     def test_feed_requires_auth(self):
@@ -151,3 +162,27 @@ class TestClipping:
         assert response.status_code == 200
         assert response.json()["alerts"][0]["time"] == "Fecha no disponible"
         assert response.json()["alerts"][0]["published_date"] is None
+
+    def test_feed_normalizes_legacy_official_social_channel(self, admin_user, admin_token):
+        db = TestingSessionLocal()
+        keyword = Keyword(user_id=admin_user.id, term="iris")
+        mention = Mention(
+            url="https://instagram.com/p/iris",
+            channel_type="SOCIAL_MEDIA_OFFICIAL",
+            source_name="ABC Color (INSTAGRAM)",
+            title="Publicación de Iris",
+            published_at=None,
+        )
+        db.add_all([keyword, mention])
+        db.flush()
+        db.add(MentionMatch(mention_id=mention.id, keyword_id=keyword.id))
+        db.commit()
+        db.close()
+
+        response = client.get(
+            "/api/clipping/feed",
+            headers={"Authorization": f"Bearer {admin_token}"}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["alerts"][0]["channel_type"] == "SOCIAL"

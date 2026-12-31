@@ -1,6 +1,5 @@
 import os
 import requests
-from datetime import datetime, timezone
 from typing import List
 from app.core.logger import logger
 
@@ -79,12 +78,12 @@ def fetch_media_posts(keyword: str) -> List[dict]:
 
                         alerts.append({
                             "url": link,
-                            "channel_type": "SOCIAL_MEDIA_OFFICIAL",
+                            "channel_type": "SOCIAL",
                             "source_name": f"{media_name} ({platform.upper()})",
                             "title": title,
                             "summary": snippet[:500] if snippet else title,
                             "media_url": image_url or "",
-                            "published_at": datetime.now(timezone.utc),
+                            "published_at": None,
                             "platform": platform,
                             "account": account_id,
                             "is_story": "/stories/" in link or "/story/" in link

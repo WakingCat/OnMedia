@@ -55,7 +55,11 @@ def get_client_feed(limit: int = 50000, current_user: User = Depends(get_current
             "time": display_time,
             "published_date": date_value,
             "source": mention.source_name,
-            "channel_type": mention.channel_type,
+            "channel_type": (
+                "SOCIAL"
+                if (mention.channel_type or "").startswith("SOCIAL")
+                else mention.channel_type
+            ),
             "headline": mention.title,
             "summary": mention.summary,
             "link": mention.url,

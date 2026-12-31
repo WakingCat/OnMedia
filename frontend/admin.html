@@ -59,6 +59,7 @@
                     <h1 class="text-lg font-bold text-slate-900">OnMedia <span class="text-blue-600 font-semibold">| Consola de Administración</span></h1>
                 </div>
                 <div class="flex items-center gap-3">
+                    <span id="serperStatus" class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-3 py-2 rounded-lg">Verificando API...</span>
                     <button id="btnAdminScan" onclick="runInitialScan()" class="text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3.5 py-2 rounded-lg">Escanear ahora</button>
                     <a href="media.html" class="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 px-3.5 py-2 rounded-lg">Portal Clientes →</a>
                     <button onclick="adminLogout()" class="text-xs text-slate-500 hover:text-red-600 px-2.5 py-2">Salir</button>
@@ -154,6 +155,7 @@
                 document.getElementById('adminLoginScreen').classList.add('hidden');
                 document.getElementById('adminPanel').classList.remove('hidden');
                 loadUsers();
+                loadIntegrationStatus();
             }
         });
 
@@ -183,6 +185,7 @@
                 document.getElementById('adminLoginScreen').classList.add('hidden');
                 document.getElementById('adminPanel').classList.remove('hidden');
                 loadUsers();
+                loadIntegrationStatus();
             } else {
                 document.getElementById('adminLoginError').classList.remove('hidden');
             }
@@ -191,6 +194,27 @@
         function adminLogout() {
             localStorage.removeItem('onmedia_admin_token');
             window.location.reload();
+        }
+
+        async function loadIntegrationStatus() {
+            try {
+                const response = await fetch('/api/admin/integrations', {
+                    headers: authHeaders()
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                const label = document.getElementById('serperStatus');
+                label.textContent = data.serper.configured
+                    ? 'Serper: configurado'
+                    : 'Serper: falta API key';
+                label.className = `text-[11px] font-semibold px-3 py-2 rounded-lg ${
+                    data.serper.configured
+                        ? 'text-emerald-700 bg-emerald-50'
+                        : 'text-red-700 bg-red-50'
+                }`;
+            } catch (error) {
+                console.error('Error consultando integraciones:', error);
+            }
         }
 
         async function runInitialScan() {
