@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
-    SCRAPER_INTERVAL_SECONDS: int = 3600
+    SCRAPER_INTERVAL_SECONDS: int = 21600
     MAX_KEYWORDS_PER_USER: int = 10
     WHATSAPP_PHONE_NUMBER_ID: str = ""
     WHATSAPP_ACCESS_TOKEN: str = ""

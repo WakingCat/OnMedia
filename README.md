@@ -11,7 +11,7 @@
 
 ## ✨ Características Principales
 
-✅ **Monitoreo 24/7** - Escaneo automático cada hora
+✅ **Monitoreo 24/7** - Escaneo automático cada 6 horas
 ✅ **Alertas en Tiempo Real** - Notificaciones inmediatas de menciones críticas
 ✅ **Dashboard Profesional** - Análisis visual con gráficos interactivos
 ✅ **Multi-usuario** - Gestión de roles (admin/cliente)
