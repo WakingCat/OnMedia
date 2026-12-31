@@ -1,10 +1,9 @@
 import os
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 from typing import List
 from xml.etree import ElementTree as ET
 import requests
 from app.core.config import settings
+from app.scrapers.date_utils import parse_publication_date
 
 SERPER_API_KEY = getattr(settings, "SERPER_API_KEY", "") or os.getenv("SERPER_API_KEY", "")
 
@@ -24,16 +23,8 @@ RSS_FEEDS = [
 ]
 
 
-def _parse_pub_date(raw_date: str) -> datetime:
-    if not raw_date:
-        return datetime.now(timezone.utc)
-    try:
-        dt = parsedate_to_datetime(raw_date.strip())
-        if dt.tzinfo is None:
-            return dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc)
-    except Exception:
-        return datetime.now(timezone.utc)
+def _parse_pub_date(raw_date: str):
+    return parse_publication_date(raw_date)
 
 
 def fetch_rss_feed(source_name: str, feed_url: str, keywords_lower: List[str]) -> List[dict]:
@@ -63,7 +54,7 @@ def fetch_rss_feed(source_name: str, feed_url: str, keywords_lower: List[str]) -
             summary = (desc_el.text or "").strip() if desc_el is not None else title
             published_at = _parse_pub_date(pub_el.text if pub_el is not None else "")
 
-            if not link or not title:
+            if not link or not title or published_at is None:
                 continue
 
             haystack = f"{title} {summary}".lower()
@@ -124,7 +115,7 @@ def fetch_press_serper_news(keyword: str) -> List[dict]:
                     "title": title,
                     "summary": snippet[:500] if snippet else title,
                     "media_url": item.get("imageUrl") or "",
-                    "published_at": datetime.now(timezone.utc),
+                    "published_at": parse_publication_date(item.get("date")),
                 })
         else:
             print(f"⚠️ Error Serper News ({clean_kw}): {res.status_code} - {res.text[:150]}")

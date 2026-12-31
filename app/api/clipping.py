@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import desc
+from sqlalchemy import desc, nullslast
+from datetime import timezone
+from zoneinfo import ZoneInfo
 from app.db.database import get_db
 from app.models.models import User, Keyword, Mention, MentionMatch
 from app.api.deps import get_current_user
@@ -28,18 +30,27 @@ def get_client_feed(limit: int = 50000, current_user: User = Depends(get_current
         .join(MentionMatch, Mention.id == MentionMatch.mention_id)
         .join(Keyword, Keyword.id == MentionMatch.keyword_id)
         .filter(Keyword.user_id == current_user.id, Keyword.is_active == True)
-        .order_by(desc(Mention.published_at))
+        .order_by(nullslast(desc(Mention.published_at)))
         .limit(limit)
         .all()
     )
 
     alerts = []
     for mention, match, kw in rows:
+        published_at = mention.published_at
+        if published_at is not None:
+            if published_at.tzinfo is None:
+                published_at = published_at.replace(tzinfo=timezone.utc)
+            display_time = published_at.astimezone(
+                ZoneInfo("America/Asuncion")
+            ).strftime("%d/%m/%Y %H:%M")
+        else:
+            display_time = "Fecha no disponible"
         alerts.append({
             "id": mention.id,
             "match_id": match.id,
             "is_read": match.is_read,
-            "time": mention.published_at.strftime("%d/%m/%Y %H:%M"),
+            "time": display_time,
             "source": mention.source_name,
             "channel_type": mention.channel_type,
             "headline": mention.title,

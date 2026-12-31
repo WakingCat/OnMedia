@@ -35,10 +35,12 @@ def _save_alerts(db, alerts: list[dict], active_keywords: list[Keyword]) -> int:
                         title=title,
                         summary=(item.get("summary") or title)[:500],
                         media_url=item.get("media_url") or "",
-                        published_at=item.get("published_at") or now_utc,
+                        published_at=item.get("published_at"),
                     )
                     db.add(mention)
                     db.flush()
+                elif item.get("published_at") is not None:
+                    mention.published_at = item["published_at"]
 
                 haystack = f"{mention.title} {mention.summary}".lower()
                 for kw in active_keywords:

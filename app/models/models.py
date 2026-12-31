@@ -42,7 +42,7 @@ class Mention(Base):
     summary = Column(Text, nullable=True)
     media_url = Column(Text, nullable=True)                          # URL de imagen/video creativo
     sentiment = Column(String(20), default="Neutro")                 # 'Positivo', 'Negativo', 'Neutro'
-    published_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    published_at = Column(DateTime, nullable=True, index=True)
 
     matches = relationship("MentionMatch", back_populates="mention", cascade="all, delete-orphan")
     

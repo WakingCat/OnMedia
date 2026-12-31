@@ -3,7 +3,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.main import app, get_db
-from app.models.models import Base, User
+from datetime import datetime, timezone
+from app.models.models import Base, User, Keyword, Mention, MentionMatch
 from app.core.security import hash_password
 from app.core.config import settings
 
@@ -100,3 +101,51 @@ class TestClipping:
         )
         assert response.status_code == 200
         assert "alerts" in response.json()
+
+    def test_feed_uses_publication_time_in_paraguay_timezone(self, admin_user, admin_token):
+        db = TestingSessionLocal()
+        keyword = Keyword(user_id=admin_user.id, term="onmedia")
+        mention = Mention(
+            url="https://example.com/noticia",
+            channel_type="PRENSA",
+            source_name="Ejemplo",
+            title="Noticia de OnMedia",
+            published_at=datetime(2026, 1, 2, 15, 30, tzinfo=timezone.utc),
+        )
+        db.add_all([keyword, mention])
+        db.flush()
+        db.add(MentionMatch(mention_id=mention.id, keyword_id=keyword.id))
+        db.commit()
+        db.close()
+
+        response = client.get(
+            "/api/clipping/feed",
+            headers={"Authorization": f"Bearer {admin_token}"}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["alerts"][0]["time"] == "02/01/2026 12:30"
+
+    def test_feed_labels_unknown_publication_time(self, admin_user, admin_token):
+        db = TestingSessionLocal()
+        keyword = Keyword(user_id=admin_user.id, term="onmedia")
+        mention = Mention(
+            url="https://example.com/sin-fecha",
+            channel_type="PRENSA",
+            source_name="Ejemplo",
+            title="OnMedia sin fecha",
+            published_at=None,
+        )
+        db.add_all([keyword, mention])
+        db.flush()
+        db.add(MentionMatch(mention_id=mention.id, keyword_id=keyword.id))
+        db.commit()
+        db.close()
+
+        response = client.get(
+            "/api/clipping/feed",
+            headers={"Authorization": f"Bearer {admin_token}"}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["alerts"][0]["time"] == "Fecha no disponible"

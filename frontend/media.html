@@ -763,6 +763,7 @@
         }
 
         function parseDate(d) {
+            if (d === 'Fecha no disponible') return 0;
             const [date, time] = d.split(' ');
             if (!date || !time) return 0;
             const [day, month, year] = date.split('/');
