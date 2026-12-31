@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
+    SCRAPER_INTERVAL_SECONDS: int = 3600
+    MAX_KEYWORDS_PER_USER: int = 10
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

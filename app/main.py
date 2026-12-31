@@ -13,7 +13,7 @@ from app.core.logger import logger
 from app.db.database import engine, SessionLocal, get_db
 from app.models.models import Base, User, MentionMatch
 from app.api import auth, admin, clipping, stats, contact
-from app.api.deps import get_current_user
+from app.api.deps import get_current_admin, get_current_user
 from app.scrapers.runner import run_all_scrapers
 
 
@@ -41,9 +41,12 @@ def bootstrap_database():
 async def background_scraper_loop():
     while True:
         try:
-            logger.debug("⏰ Ejecutando ciclo de scrapers...")
+            logger.info(
+                "⏰ Ejecutando ciclo automático de scrapers "
+                f"(cada {settings.SCRAPER_INTERVAL_SECONDS // 60} minutos)..."
+            )
             await asyncio.to_thread(run_all_scrapers)
-            await asyncio.sleep(86400)
+            await asyncio.sleep(settings.SCRAPER_INTERVAL_SECONDS)
         except Exception as e:
             logger.error(f"Error en background scraper: {e}", exc_info=True)
             await asyncio.sleep(60)
@@ -111,11 +114,17 @@ def mark_match_as_read(match_id: int, current_user: User = Depends(get_current_u
     return {"status": "ok", "id": match_id, "is_read": True}
 
 @app.post("/api/scrapers/run")
-def force_refresh(current_user: User = Depends(get_current_user)):
+def force_refresh(current_user: User = Depends(get_current_admin)):
     try:
-        logger.info(f"🔄 Scraper ejecutado manualmente por {current_user.email}")
-        run_all_scrapers()
+        logger.info(f"🔄 Administrador solicitó ciclo manual: {current_user.email}")
+        if not run_all_scrapers():
+            raise HTTPException(
+                status_code=409,
+                detail="Ya hay un ciclo de actualización en curso",
+            )
         return {"status": "success", "message": "Datos actualizados correctamente"}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error al escanear: {e}", exc_info=True)
         return {"status": "error", "message": "Fallo en el escaneo"}

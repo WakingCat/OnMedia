@@ -7,6 +7,7 @@ from app.db.database import get_db
 from app.models.models import User, Keyword, Mention, MentionMatch
 from app.api.deps import get_current_user
 from app.schemas.schemas import KeywordCreate
+from app.core.keyword_limits import validate_keyword_assignment
 
 router = APIRouter(prefix="/api/clipping", tags=["Clipping Cliente"])
 
@@ -70,9 +71,10 @@ def get_client_feed(limit: int = 50000, current_user: User = Depends(get_current
 @router.post("/keywords")
 def add_keyword_self(kw_in: KeywordCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Clientes pueden agregar sus propias palabras clave"""
+    term = validate_keyword_assignment(db, current_user.id, kw_in.term)
     new_kw = Keyword(
         user_id=current_user.id,
-        term=kw_in.term.lower().strip(),
+        term=term,
         level=kw_in.level,
         category=kw_in.category
     )

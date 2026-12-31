@@ -4,6 +4,7 @@ from app.db.database import get_db
 from app.models.models import User, Keyword
 from app.schemas.schemas import UserCreate, KeywordCreate, KeywordUpdate
 from app.core.security import hash_password
+from app.core.keyword_limits import validate_keyword_assignment
 from app.api.deps import get_current_admin
 
 router = APIRouter(prefix="/api/admin", tags=["Administración"], dependencies=[Depends(get_current_admin)])
@@ -53,10 +54,11 @@ def create_keyword(kw_in: KeywordCreate, db: Session = Depends(get_db)):
     client = db.query(User).filter(User.id == kw_in.user_id).first()
     if not client:
         raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    term = validate_keyword_assignment(db, kw_in.user_id, kw_in.term)
 
     new_kw = Keyword(
         user_id=kw_in.user_id,
-        term=kw_in.term.lower().strip(),
+        term=term,
         level=kw_in.level,
         category=kw_in.category
     )
@@ -70,7 +72,13 @@ def update_keyword(keyword_id: int, kw_in: KeywordUpdate, db: Session = Depends(
     if not kw:
         raise HTTPException(status_code=404, detail="Palabra clave no encontrada")
 
-    kw.term = kw_in.term.lower().strip()
+    kw.term = validate_keyword_assignment(
+        db,
+        kw.user_id,
+        kw_in.term,
+        keyword_id=kw.id,
+        activating=kw_in.is_active,
+    )
     kw.level = kw_in.level
     kw.category = kw_in.category
     kw.is_active = kw_in.is_active

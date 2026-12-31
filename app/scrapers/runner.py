@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 import re
+from threading import Lock
 from unicodedata import normalize
 from sqlalchemy.exc import IntegrityError
 from app.db.database import SessionLocal
@@ -13,6 +14,7 @@ from app.scrapers.social_scraper import fetch_all_social
 from app.scrapers.media_official_scraper import fetch_all_media_official
 
 BRAND_BLACKLIST = ["amandau.com", "nestle.com", "recetasnestle", "gridohelados"]
+SCRAPER_LOCK = Lock()
 
 
 def _normalized_title(title: str) -> str:
@@ -157,14 +159,18 @@ def _save_alerts(db, alerts: list[dict], active_keywords: list[Keyword]) -> int:
     return saved_matches
 
 
-def run_all_scrapers():
+def run_all_scrapers() -> bool:
+    if not SCRAPER_LOCK.acquire(blocking=False):
+        logger.warning("⏳ Se omitió un ciclo porque ya hay otro en ejecución")
+        return False
+
     logger.info("🔄 Iniciando ciclo de monitoreo (Internet + Noticias + Redes + Medios Oficiales)...")
     db = SessionLocal()
     try:
         active_keywords = db.query(Keyword).filter(Keyword.is_active == True).all()
         if not active_keywords:
             logger.info("ℹ️ Sin palabras clave activas para monitorear")
-            return
+            return True
 
         logger.info(f"📡 Monitoreando {len(active_keywords)} palabras clave")
 
@@ -196,8 +202,11 @@ def run_all_scrapers():
 
         db.commit()
         logger.info(f"✅ Ciclo finalizado. Nuevas coincidencias: {total_new_matches}")
+        return True
     except Exception as e:
         db.rollback()
         logger.error(f"❌ Error crítico en run_all_scrapers: {e}", exc_info=True)
+        return False
     finally:
         db.close()
+        SCRAPER_LOCK.release()
