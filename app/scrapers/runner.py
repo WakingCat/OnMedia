@@ -12,6 +12,7 @@ from app.scrapers.news_scraper import fetch_all_news
 from app.scrapers.rss_scraper import fetch_all_rss
 from app.scrapers.social_scraper import fetch_all_social
 from app.scrapers.media_official_scraper import fetch_all_media_official
+from app.scrapers.social_relevance import is_relevant_social_result
 
 BRAND_BLACKLIST = ["amandau.com", "nestle.com", "recetasnestle", "gridohelados"]
 SCRAPER_LOCK = Lock()
@@ -93,6 +94,36 @@ def _remove_duplicate_press_mentions(db) -> int:
             db.delete(duplicate)
             removed += 1
 
+    return removed
+
+
+def _remove_irrelevant_social_matches(db) -> int:
+    rows = (
+        db.query(Mention, MentionMatch, Keyword)
+        .join(MentionMatch, MentionMatch.mention_id == Mention.id)
+        .join(Keyword, Keyword.id == MentionMatch.keyword_id)
+        .filter(Mention.channel_type.in_(["SOCIAL", "SOCIAL_MEDIA_OFFICIAL"]))
+        .all()
+    )
+    removed = 0
+    affected_mentions = set()
+    for mention, match, keyword in rows:
+        item = {"title": mention.title or "", "snippet": mention.summary or ""}
+        if is_relevant_social_result(item, keyword.term):
+            continue
+        db.delete(match)
+        affected_mentions.add(mention.id)
+        removed += 1
+
+    db.flush()
+    for mention_id in affected_mentions:
+        has_matches = db.query(MentionMatch.id).filter(
+            MentionMatch.mention_id == mention_id
+        ).first()
+        if not has_matches:
+            mention = db.query(Mention).filter(Mention.id == mention_id).first()
+            if mention:
+                db.delete(mention)
     return removed
 
 
@@ -184,6 +215,9 @@ def run_all_scrapers() -> str:
         removed_duplicates = _remove_duplicate_press_mentions(db)
         if removed_duplicates:
             logger.info(f"🧹 Menciones de prensa duplicadas eliminadas: {removed_duplicates}")
+        removed_social = _remove_irrelevant_social_matches(db)
+        if removed_social:
+            logger.info(f"🧹 Menciones sociales irrelevantes eliminadas: {removed_social}")
 
         web_alerts = fetch_all_web(active_keywords)
         logger.info(f"🌐 Web: {len(web_alerts)} resultados")

@@ -4,6 +4,7 @@ from app.models.models import Base, Keyword, Mention, MentionMatch, User
 from app.scrapers.runner import (
     SCRAPER_LOCK,
     _remove_duplicate_press_mentions,
+    _remove_irrelevant_social_matches,
     _remove_unverifiable_google_mentions,
     _save_alerts,
 )
@@ -126,3 +127,36 @@ def test_manual_cycle_reports_running_when_lock_is_held():
         assert run_all_scrapers() == "running"
     finally:
         SCRAPER_LOCK.release()
+
+
+def test_removes_irrelevant_social_match_without_deleting_relevant_keyword():
+    db = _session()
+    user = User(
+        email="iris@test.com",
+        password_hash="hash",
+        company_name="Iris",
+    )
+    matiris = Keyword(owner=user, term="Matiris")
+    raid = Keyword(owner=user, term="Raid")
+    mention = Mention(
+        url="https://www.facebook.com/example/posts/1",
+        channel_type="SOCIAL",
+        source_name="Facebook",
+        title="[Facebook] Teodoro Quiñones",
+        summary="Raid lidera una campaña de prevención. Matiris Paraguay.",
+    )
+    db.add_all([
+        user,
+        matiris,
+        raid,
+        mention,
+        MentionMatch(mention=mention, keyword=matiris),
+        MentionMatch(mention=mention, keyword=raid),
+    ])
+    db.commit()
+
+    assert _remove_irrelevant_social_matches(db) == 1
+    db.commit()
+
+    assert db.query(Mention).count() == 1
+    assert {match.keyword_id for match in db.query(MentionMatch)} == {raid.id}
