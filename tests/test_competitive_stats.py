@@ -91,7 +91,7 @@ def test_competitive_stats_respect_date_range():
         channel_type="PRENSA",
         source_name="Ejemplo",
         title="Matiris actual",
-        published_at=datetime(2026, 11, 10),
+        published_at=datetime(2026, 11, 10, 3),
     )
     db.add_all([
         user,
