@@ -201,7 +201,7 @@
                 </h2>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="lg:col-span-2">
-                        <p class="text-xs font-medium text-slate-600 mb-3">Tendencia - Últimos 7 días</p>
+                        <p class="text-xs font-medium text-slate-600 mb-3">Tendencia por Fecha</p>
                         <div style="position: relative; height: 300px;">
                             <canvas id="trendChart"></canvas>
                         </div>
@@ -432,7 +432,6 @@
                 document.getElementById('dashboardContent').classList.remove('hidden');
                 document.getElementById('userGreeting').textContent = data.email;
                 fetchNews();
-                loadDashboardStats();
             } else {
                 document.getElementById('loginError').classList.remove('hidden');
             }
@@ -459,7 +458,6 @@
                 populateFilterDropdowns(data.keywords || [], globalAlerts);
                 updateTrendsWidget(data.keywords || []);
                 applyFilters();
-                loadDashboardStats();
 
                 const now = new Date();
                 document.getElementById('lastUpdateText').textContent = `Actualizado: ${now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
@@ -530,6 +528,7 @@
             });
 
             updateMetrics(filteredAlerts);
+            updateDashboardStats(filteredAlerts);
             updateAllCharts(filteredAlerts);
             renderTable();
         }
@@ -613,6 +612,41 @@
             document.getElementById('metricCritical').textContent = counts.Critica;
             document.getElementById('metricHigh').textContent = counts.Alta;
             document.getElementById('metricMedium').textContent = counts.Media;
+        }
+
+        function updateDashboardStats(alerts) {
+            const trendCounts = {};
+            const channelCounts = {};
+            const keywordCounts = {};
+
+            alerts.forEach(a => {
+                if (a.published_date) {
+                    trendCounts[a.published_date] = (trendCounts[a.published_date] || 0) + 1;
+                }
+                channelCounts[a.channel_type] = (channelCounts[a.channel_type] || 0) + 1;
+                keywordCounts[a.keyword] = (keywordCounts[a.keyword] || 0) + 1;
+            });
+
+            const trend_7days = Object.entries(trendCounts)
+                .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
+                .map(([date, count]) => {
+                    const [year, month, day] = date.split('-');
+                    return { date: `${day}/${month}`, count };
+                });
+            const by_channel = Object.entries(channelCounts).map(([channel, count]) => ({
+                channel,
+                count
+            }));
+            const by_keyword = Object.entries(keywordCounts)
+                .sort(([, countA], [, countB]) => countB - countA)
+                .slice(0, 5)
+                .map(([keyword, count]) => ({ keyword, count }));
+
+            renderStatsDashboard({
+                trend_7days,
+                by_channel,
+                by_keyword
+            });
         }
 
         function drawChartsForCategory(alerts, categoryId, colorsPie) {
@@ -842,23 +876,6 @@
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = originalText;
-            }
-        }
-
-        async function loadDashboardStats() {
-            const token = localStorage.getItem('onmedia_token');
-            if (!token) return;
-
-            try {
-                const response = await fetch('/api/stats/dashboard', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                if (!response.ok) return;
-
-                const data = await response.json();
-                renderStatsDashboard(data);
-            } catch (error) {
-                console.error('Error cargando estadísticas:', error);
             }
         }
 
