@@ -1,5 +1,6 @@
 import os
 from typing import List
+from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 import requests
 from app.core.config import settings
@@ -53,9 +54,10 @@ def _article_publication_date(url: str):
 
 
 def _is_allowed_press_url(url: str) -> bool:
-    lowered = url.lower()
-    return "news.google.com" not in lowered and any(
-        domain in lowered for domain in ALLOWED_PRESS
+    hostname = (urlsplit(url).hostname or "").lower().rstrip(".")
+    return hostname != "news.google.com" and any(
+        hostname == domain or hostname.endswith(f".{domain}")
+        for domain in ALLOWED_PRESS
     )
 
 
