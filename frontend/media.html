@@ -158,19 +158,19 @@
                                 <option value="30D">30 días</option>
                             </select>
                         </div>
-                        <div class="lg:col-span-2 grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Desde</label>
-                                <input type="date" id="filterDateFrom" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Hasta</label>
-                                <input type="date" id="filterDateTo" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            </div>
+                    </div>
+                    <div class="lg:col-span-2 grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Desde</label>
+                            <input type="date" id="filterDateFrom" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Hasta</label>
+                            <input type="date" id="filterDateTo" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                     </div>
-                    <p id="filterDateError" class="text-xs text-red-600 mt-2 hidden">La fecha inicial no puede ser posterior a la fecha final.</p>
                 </div>
+                <p id="filterDateError" class="text-xs text-red-600 mt-2 hidden">La fecha inicial no puede ser posterior a la fecha final.</p>
             </div>
 
             <!-- MÉTRICAS PRINCIPALES -->
@@ -576,8 +576,9 @@
         function toggleFullTable(button) {
             const container = document.getElementById(button.dataset.expandTable);
             if (!container) return;
-            const expanded = container.classList.toggle('max-h-none');
-            container.classList.toggle('max-h-[280px]', !expanded);
+            const expanded = container.dataset.expanded !== 'true';
+            container.dataset.expanded = expanded ? 'true' : 'false';
+            container.style.maxHeight = expanded ? 'none' : '280px';
             button.textContent = expanded ? 'Mostrar menos ↑' : 'Ver Todo ↗';
         }
 
