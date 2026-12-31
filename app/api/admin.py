@@ -5,6 +5,7 @@ from app.models.models import User, Keyword
 from app.schemas.schemas import UserCreate, KeywordCreate, KeywordUpdate
 from app.core.security import hash_password
 from app.core.keyword_limits import validate_keyword_assignment
+from app.core.config import settings
 from app.api.deps import get_current_admin
 
 router = APIRouter(prefix="/api/admin", tags=["Administración"], dependencies=[Depends(get_current_admin)])
@@ -36,6 +37,8 @@ def list_clients(db: Session = Depends(get_db)):
             "email": c.email,
             "company_name": c.company_name or "",
             "is_active": c.is_active,
+            "active_keyword_count": sum(1 for k in c.keywords if k.is_active),
+            "keyword_limit": settings.MAX_KEYWORDS_PER_USER,
             "keywords": [
                 {
                     "id": k.id,

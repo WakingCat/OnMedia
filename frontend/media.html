@@ -409,6 +409,7 @@
                 document.getElementById('dashboardContent').classList.remove('hidden');
                 document.getElementById('userGreeting').textContent = email;
                 fetchNews();
+                setInterval(fetchNews, 60 * 60 * 1000);
             }
         });
 

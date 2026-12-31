@@ -225,7 +225,8 @@
                         <td class="px-6 py-4 text-slate-400 font-mono text-xs align-top">#${u.id}</td>
                         <td class="px-6 py-4 align-top">
                             <div class="font-bold text-slate-900">${u.company_name || 'Cliente'}</div>
-                            <div class="text-xs text-slate-500 mb-2">${u.email}</div>
+                            <div class="text-xs text-slate-500 mb-1">${u.email}</div>
+                            <div class="text-[11px] font-semibold ${u.active_keyword_count >= u.keyword_limit ? 'text-red-600' : 'text-slate-500'} mb-2">${u.active_keyword_count || 0}/${u.keyword_limit || 10} radares activos</div>
                             <button onclick="openPasswordModal(${u.id}, '${u.email}')" class="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded">🔐 Cambiar Contraseña</button>
                         </td>
                         <td class="px-6 py-4 align-top">${kwsHtml}</td>
@@ -265,18 +266,28 @@
                 category: document.getElementById('category').value
             };
             if (editingKeywordId) {
-                await fetch(`/api/admin/keywords/${editingKeywordId}`, {
+                const res = await fetch(`/api/admin/keywords/${editingKeywordId}`, {
                     method: 'PUT',
                     headers: authHeaders(),
                     body: JSON.stringify(payload)
                 });
+                if (!res.ok) {
+                    const err = await res.json();
+                    alert(err.detail || 'Error al actualizar la palabra clave');
+                    return;
+                }
                 cancelEdit();
             } else {
-                await fetch('/api/admin/keywords', {
+                const res = await fetch('/api/admin/keywords', {
                     method: 'POST',
                     headers: authHeaders(),
                     body: JSON.stringify(payload)
                 });
+                if (!res.ok) {
+                    const err = await res.json();
+                    alert(err.detail || 'Error al asignar la palabra clave');
+                    return;
+                }
                 document.getElementById('keyword').value = '';
             }
             loadUsers();
