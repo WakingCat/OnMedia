@@ -2,6 +2,7 @@ import os
 import requests
 from typing import List
 from app.core.logger import logger
+from app.scrapers.social_dates import publication_date_from_item
 
 SERPER_API_KEY = os.getenv("SERPER_API_KEY", "")
 
@@ -104,7 +105,7 @@ def fetch_media_posts(keyword: str) -> List[dict]:
                         "title": title,
                         "summary": snippet[:500] if snippet else title,
                         "media_url": image_url or "",
-                        "published_at": None,
+                        "published_at": publication_date_from_item(item, link),
                         "platform": platform,
                         "account": account_id,
                         "is_story": "/stories/" in link or "/story/" in link

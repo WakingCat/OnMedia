@@ -3,6 +3,8 @@ from types import SimpleNamespace
 from app.scrapers.media_official_scraper import fetch_all_media_official
 from app.scrapers.social_scraper import fetch_all_social
 from app.scrapers.web_scraper import fetch_all_web
+from app.scrapers.social_dates import publication_date_from_item
+from datetime import datetime, timezone
 
 
 def _keywords():
@@ -75,3 +77,23 @@ def test_general_social_query_targets_paraguay(monkeypatch):
     assert all(payload["gl"] == "py" for payload in payloads)
     assert all(payload["location"] == "Paraguay" for payload in payloads)
     assert all("Paraguay" in payload["q"] for payload in payloads)
+
+
+def test_social_date_uses_serper_date(monkeypatch):
+    monkeypatch.setattr(
+        "app.scrapers.social_dates.requests.get",
+        lambda *args, **kwargs: None,
+    )
+    result = publication_date_from_item(
+        {"date": "2026-12-31T10:00:00-03:00"},
+        "https://www.facebook.com/example/posts/1",
+    )
+    assert result == datetime(2026, 12, 31, 13, 0, tzinfo=timezone.utc)
+
+
+def test_social_date_decodes_x_status_id():
+    result = publication_date_from_item(
+        {},
+        "https://x.com/nanduti/status/2136831735308411105",
+    )
+    assert result == datetime(2026, 12, 26, 14, 29, 20, 768000, tzinfo=timezone.utc)

@@ -3,6 +3,7 @@ from typing import List
 import requests
 from dotenv import load_dotenv
 from app.core.logger import logger
+from app.scrapers.social_dates import publication_date_from_item
 
 load_dotenv()
 
@@ -59,7 +60,7 @@ def fetch_social_serper(keyword: str) -> List[dict]:
                         "title": f"[{platform_name}] {title}",
                         "summary": snippet[:500] if snippet else title,
                         "media_url": "",
-                        "published_at": None
+                        "published_at": publication_date_from_item(item, link)
                     })
                     logger.info(f"📱 {platform_name}: {title[:50]}")
 
