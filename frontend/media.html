@@ -114,7 +114,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3">
                     <div class="lg:col-span-2">
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Buscar en titular</label>
                         <input type="text" id="filterSearch" oninput="applyFilters()" placeholder="Ej. lanzamiento, denuncia, promoción..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -158,28 +158,39 @@
                                 <option value="30D">30 días</option>
                             </select>
                         </div>
+                        <div class="lg:col-span-2 grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Desde</label>
+                                <input type="date" id="filterDateFrom" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Hasta</label>
+                                <input type="date" id="filterDateTo" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
                     </div>
+                    <p id="filterDateError" class="text-xs text-red-600 mt-2 hidden">La fecha inicial no puede ser posterior a la fecha final.</p>
                 </div>
             </div>
 
             <!-- MÉTRICAS PRINCIPALES -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                <button type="button" onclick="quickFilterLevel('ALL')" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm text-left hover:bg-slate-50 transition-colors">
                     <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Menciones Filtradas</span>
                     <p id="metricTotal" class="text-3xl font-bold text-slate-900 mt-1">0</p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm border-l-4 border-l-red-500">
+                </button>
+                <button type="button" onclick="quickFilterLevel('Crítica')" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm border-l-4 border-l-red-500 text-left hover:bg-red-50 transition-colors">
                     <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Alerta Crítica</span>
                     <p id="metricCritical" class="text-3xl font-bold text-red-600 mt-1">0</p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm border-l-4 border-l-amber-500">
+                </button>
+                <button type="button" onclick="quickFilterLevel('Alta')" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm border-l-4 border-l-amber-500 text-left hover:bg-amber-50 transition-colors">
                     <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Prioridad Alta</span>
                     <p id="metricHigh" class="text-3xl font-bold text-amber-600 mt-1">0</p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm border-l-4 border-l-emerald-500">
+                </button>
+                <button type="button" onclick="quickFilterLevel('Media')" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm border-l-4 border-l-emerald-500 text-left hover:bg-emerald-50 transition-colors">
                     <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Prioridad Media</span>
                     <p id="metricMedium" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
-                </div>
+                </button>
             </div>
 
             <!-- PANEL DE ESTADÍSTICAS -->
@@ -234,13 +245,13 @@
                     <div class="border border-slate-200 rounded-lg overflow-hidden">
                         <div class="px-4 py-3 border-b border-slate-200 flex justify-between items-center bg-slate-50/70">
                             <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Últimas Menciones</h3>
-                            <a href="lista_internet.html" target="_blank" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">Ver Todo ↗</a>
+                            <button type="button" data-expand-table="tableInternetContainer" onclick="toggleFullTable(this)" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">Ver Todo ↗</button>
                         </div>
-                        <div class="overflow-x-auto max-h-[280px] overflow-y-auto">
+                        <div id="tableInternetContainer" class="overflow-x-auto max-h-[280px] overflow-y-auto">
                             <table class="w-full text-left text-sm relative">
                                 <thead class="bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200 select-none sticky top-0 z-10 shadow-sm">
                                     <tr>
-                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('time')">Fecha y Hora <span class="sort-icon sort-icon-time">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('time')">Fecha <span class="sort-icon sort-icon-time">↕</span></th>
                                         <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('source')">Fuente <span class="sort-icon sort-icon-source">↕</span></th>
                                         <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('headline')">Titular / Evidencia <span class="sort-icon sort-icon-headline">↕</span></th>
                                         <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('keyword')">Concepto <span class="sort-icon sort-icon-keyword">↕</span></th>
@@ -278,13 +289,13 @@
                     <div class="border border-slate-200 rounded-lg overflow-hidden">
                         <div class="px-4 py-3 border-b border-slate-200 flex justify-between items-center bg-slate-50/70">
                             <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Últimas Noticias</h3>
-                            <a href="lista_noticias.html" target="_blank" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">Ver Todo ↗</a>
+                            <button type="button" data-expand-table="tableNoticiasContainer" onclick="toggleFullTable(this)" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">Ver Todo ↗</button>
                         </div>
-                        <div class="overflow-x-auto max-h-[280px] overflow-y-auto">
+                        <div id="tableNoticiasContainer" class="overflow-x-auto max-h-[280px] overflow-y-auto">
                             <table class="w-full text-left text-sm relative">
                                 <thead class="bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200 select-none sticky top-0 z-10 shadow-sm">
                                     <tr>
-                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('time')">Fecha y Hora <span class="sort-icon sort-icon-time">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('time')">Fecha <span class="sort-icon sort-icon-time">↕</span></th>
                                         <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('source')">Medio <span class="sort-icon sort-icon-source">↕</span></th>
                                         <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('headline')">Titular / Evidencia <span class="sort-icon sort-icon-headline">↕</span></th>
                                         <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('keyword')">Concepto <span class="sort-icon sort-icon-keyword">↕</span></th>
@@ -322,13 +333,13 @@
                     <div class="border border-slate-200 rounded-lg overflow-hidden">
                         <div class="px-4 py-3 border-b border-slate-200 flex justify-between items-center bg-slate-50/70">
                             <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Últimos Posts</h3>
-                            <a href="lista_redes.html" target="_blank" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">Ver Todo ↗</a>
+                            <button type="button" data-expand-table="tableRedesContainer" onclick="toggleFullTable(this)" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">Ver Todo ↗</button>
                         </div>
-                        <div class="overflow-x-auto max-h-[280px] overflow-y-auto">
+                        <div id="tableRedesContainer" class="overflow-x-auto max-h-[280px] overflow-y-auto">
                             <table class="w-full text-left text-sm relative">
                                 <thead class="bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200 select-none sticky top-0 z-10 shadow-sm">
                                     <tr>
-                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('time')">Fecha y Hora <span class="sort-icon sort-icon-time">↕</span></th>
+                                        <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('time')">Fecha <span class="sort-icon sort-icon-time">↕</span></th>
                                         <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('source')">Plataforma <span class="sort-icon sort-icon-source">↕</span></th>
                                         <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('headline')">Titular / Evidencia <span class="sort-icon sort-icon-headline">↕</span></th>
                                         <th class="px-4 py-3 cursor-pointer sortable" onclick="sortBy('keyword')">Concepto <span class="sort-icon sort-icon-keyword">↕</span></th>
@@ -484,6 +495,15 @@
             const selectedSrc = document.getElementById('filterSource').value;
             const selectedLvl = document.getElementById('filterLevel').value;
             const selectedDate = document.getElementById('filterDate').value;
+            const dateFrom = document.getElementById('filterDateFrom').value;
+            const dateTo = document.getElementById('filterDateTo').value;
+            const dateError = document.getElementById('filterDateError');
+
+            if (dateFrom && dateTo && dateFrom > dateTo) {
+                dateError.classList.remove('hidden');
+                return;
+            }
+            dateError.classList.add('hidden');
 
             const now = new Date();
             const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -496,6 +516,9 @@
                 if (selectedType !== 'ALL' && a.channel_type !== selectedType) return false;
                 if (selectedSrc !== 'ALL' && a.source !== selectedSrc) return false;
                 if (selectedLvl !== 'ALL' && a.level !== selectedLvl) return false;
+                if ((dateFrom || dateTo) && !a.published_date) return false;
+                if (dateFrom && a.published_date < dateFrom) return false;
+                if (dateTo && a.published_date > dateTo) return false;
 
                 if (selectedDate !== 'ALL') {
                     const itemTime = parseDate(a.time);
@@ -518,6 +541,9 @@
             document.getElementById('filterSource').value = 'ALL';
             document.getElementById('filterLevel').value = 'ALL';
             document.getElementById('filterDate').value = 'ALL';
+            document.getElementById('filterDateFrom').value = '';
+            document.getElementById('filterDateTo').value = '';
+            document.getElementById('filterDateError').classList.add('hidden');
             applyFilters();
         }
 
@@ -539,6 +565,20 @@
             const select = document.getElementById('filterKeyword');
             select.value = (select.value === kwUpper) ? 'ALL' : kwUpper;
             applyFilters();
+        }
+
+        function quickFilterLevel(level) {
+            const select = document.getElementById('filterLevel');
+            select.value = level;
+            applyFilters();
+        }
+
+        function toggleFullTable(button) {
+            const container = document.getElementById(button.dataset.expandTable);
+            if (!container) return;
+            const expanded = container.classList.toggle('max-h-none');
+            container.classList.toggle('max-h-[280px]', !expanded);
+            button.textContent = expanded ? 'Mostrar menos ↑' : 'Ver Todo ↗';
         }
 
         async function marcarComoLeido(matchId) {
@@ -742,7 +782,7 @@
 
         function exportCSV() {
             if (filteredAlerts.length === 0) return alert('No hay datos para exportar.');
-            const headers = ['Fecha y Hora', 'Medio', 'Titular', 'Concepto', 'Nivel', 'Enlace', 'Canal'];
+            const headers = ['Fecha', 'Medio', 'Titular', 'Concepto', 'Nivel', 'Enlace', 'Canal'];
             const rows = filteredAlerts.map(a => [
                 `"${a.time}"`,
                 `"${a.source.replace(/"/g, '""')}"`,
@@ -764,11 +804,10 @@
 
         function parseDate(d) {
             if (d === 'Fecha no disponible') return 0;
-            const [date, time] = d.split(' ');
-            if (!date || !time) return 0;
+            const date = d.split(' ')[0];
+            if (!date) return 0;
             const [day, month, year] = date.split('/');
-            const [h, m] = time.split(':');
-            return new Date(year, month - 1, day, h, m).getTime();
+            return new Date(year, month - 1, day).getTime();
         }
 
         function openVideoModal(videoId, title) {

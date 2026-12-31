@@ -41,16 +41,18 @@ def get_client_feed(limit: int = 50000, current_user: User = Depends(get_current
         if published_at is not None:
             if published_at.tzinfo is None:
                 published_at = published_at.replace(tzinfo=timezone.utc)
-            display_time = published_at.astimezone(
-                ZoneInfo("America/Asuncion")
-            ).strftime("%d/%m/%Y %H:%M")
+            local_published_at = published_at.astimezone(ZoneInfo("America/Asuncion"))
+            display_time = local_published_at.strftime("%d/%m/%Y")
+            date_value = local_published_at.date().isoformat()
         else:
             display_time = "Fecha no disponible"
+            date_value = None
         alerts.append({
             "id": mention.id,
             "match_id": match.id,
             "is_read": match.is_read,
             "time": display_time,
+            "published_date": date_value,
             "source": mention.source_name,
             "channel_type": mention.channel_type,
             "headline": mention.title,

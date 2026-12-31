@@ -124,7 +124,8 @@ class TestClipping:
         )
 
         assert response.status_code == 200
-        assert response.json()["alerts"][0]["time"] == "02/01/2026 12:30"
+        assert response.json()["alerts"][0]["time"] == "02/01/2026"
+        assert response.json()["alerts"][0]["published_date"] == "2026-01-02"
 
     def test_feed_labels_unknown_publication_time(self, admin_user, admin_token):
         db = TestingSessionLocal()
@@ -149,3 +150,4 @@ class TestClipping:
 
         assert response.status_code == 200
         assert response.json()["alerts"][0]["time"] == "Fecha no disponible"
+        assert response.json()["alerts"][0]["published_date"] is None
