@@ -209,6 +209,10 @@
                     alert(result.detail || result.message || 'No se pudo ejecutar el escaneo');
                     return;
                 }
+                if (result.status === 'running') {
+                    button.textContent = 'Carga en curso...';
+                    await waitForScraper();
+                }
                 alert('Carga inicial completada. El cliente ya puede consultar sus menciones.');
             } catch (error) {
                 console.error('Error ejecutando carga inicial:', error);
@@ -216,6 +220,18 @@
             } finally {
                 button.disabled = false;
                 button.textContent = originalText;
+            }
+        }
+
+        async function waitForScraper() {
+            for (let attempt = 0; attempt < 36; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 10000));
+                const response = await fetch('/api/scrapers/status', {
+                    headers: authHeaders()
+                });
+                if (!response.ok) return;
+                const result = await response.json();
+                if (result.status === 'idle') return;
             }
         }
 

@@ -14,7 +14,7 @@ from app.db.database import engine, SessionLocal, get_db
 from app.models.models import Base, User, MentionMatch
 from app.api import auth, admin, clipping, stats, contact
 from app.api.deps import get_current_admin, get_current_user
-from app.scrapers.runner import run_all_scrapers
+from app.scrapers.runner import is_scraper_running, run_all_scrapers
 
 
 def bootstrap_database():
@@ -117,17 +117,38 @@ def mark_match_as_read(match_id: int, current_user: User = Depends(get_current_u
 def force_refresh(current_user: User = Depends(get_current_admin)):
     try:
         logger.info(f"🔄 Administrador solicitó ciclo manual: {current_user.email}")
-        if not run_all_scrapers():
-            raise HTTPException(
-                status_code=409,
-                detail="Ya hay un ciclo de actualización en curso",
-            )
+        if is_scraper_running():
+            return {
+                "status": "running",
+                "message": "Ya hay un ciclo en curso; se están cargando las menciones",
+            }
+        scan_result = run_all_scrapers()
+        if scan_result == "running":
+            return {
+                "status": "running",
+                "message": "El ciclo fue iniciado por el proceso automático",
+            }
+        if scan_result == "error":
+            raise RuntimeError("El ciclo de monitoreo terminó con errores")
         return {"status": "success", "message": "Datos actualizados correctamente"}
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Error al escanear: {e}", exc_info=True)
         return {"status": "error", "message": "Fallo en el escaneo"}
+
+
+@app.get("/api/scrapers/status")
+def scraper_status(current_user: User = Depends(get_current_admin)):
+    return {
+        "status": "running" if is_scraper_running() else "idle",
+        "message": (
+            "Actualizando menciones"
+            if is_scraper_running()
+            else "Actualización terminada"
+        ),
+    }
+
 
 @app.get("/health")
 def health_check():

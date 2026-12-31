@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 from app.models.models import Base, Keyword, Mention, MentionMatch, User
 from app.scrapers.runner import (
+    SCRAPER_LOCK,
     _remove_duplicate_press_mentions,
     _remove_unverifiable_google_mentions,
     _save_alerts,
@@ -115,3 +116,13 @@ def test_merges_historical_duplicate_press_mentions_and_keeps_oldest_date():
         keyword.id,
         other_keyword.id,
     }
+
+
+def test_manual_cycle_reports_running_when_lock_is_held():
+    from app.scrapers.runner import run_all_scrapers
+
+    SCRAPER_LOCK.acquire()
+    try:
+        assert run_all_scrapers() == "running"
+    finally:
+        SCRAPER_LOCK.release()

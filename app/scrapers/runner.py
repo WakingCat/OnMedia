@@ -17,6 +17,10 @@ BRAND_BLACKLIST = ["amandau.com", "nestle.com", "recetasnestle", "gridohelados"]
 SCRAPER_LOCK = Lock()
 
 
+def is_scraper_running() -> bool:
+    return SCRAPER_LOCK.locked()
+
+
 def _normalized_title(title: str) -> str:
     text = normalize("NFKD", title).encode("ascii", "ignore").decode().casefold()
     return " ".join(re.sub(r"[^\w\s]", " ", text).split())
@@ -159,10 +163,10 @@ def _save_alerts(db, alerts: list[dict], active_keywords: list[Keyword]) -> int:
     return saved_matches
 
 
-def run_all_scrapers() -> bool:
+def run_all_scrapers() -> str:
     if not SCRAPER_LOCK.acquire(blocking=False):
         logger.warning("⏳ Se omitió un ciclo porque ya hay otro en ejecución")
-        return False
+        return "running"
 
     logger.info("🔄 Iniciando ciclo de monitoreo (Internet + Noticias + Redes + Medios Oficiales)...")
     db = SessionLocal()
@@ -170,7 +174,7 @@ def run_all_scrapers() -> bool:
         active_keywords = db.query(Keyword).filter(Keyword.is_active == True).all()
         if not active_keywords:
             logger.info("ℹ️ Sin palabras clave activas para monitorear")
-            return True
+            return "success"
 
         logger.info(f"📡 Monitoreando {len(active_keywords)} palabras clave")
 
@@ -202,11 +206,11 @@ def run_all_scrapers() -> bool:
 
         db.commit()
         logger.info(f"✅ Ciclo finalizado. Nuevas coincidencias: {total_new_matches}")
-        return True
+        return "success"
     except Exception as e:
         db.rollback()
         logger.error(f"❌ Error crítico en run_all_scrapers: {e}", exc_info=True)
-        return False
+        return "error"
     finally:
         db.close()
         SCRAPER_LOCK.release()
