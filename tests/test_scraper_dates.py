@@ -1,7 +1,11 @@
 from datetime import datetime, timezone
 
 from app.scrapers.date_utils import extract_publication_date, parse_publication_date
-from app.scrapers.rss_scraper import _parse_pub_date
+from app.scrapers.rss_scraper import (
+    _is_allowed_press_url,
+    _parse_pub_date,
+    fetch_press_serper_news,
+)
 
 
 def test_extracts_open_graph_publication_date():
@@ -47,3 +51,47 @@ def test_parses_rss_date_without_using_current_time_as_fallback():
     )
     assert _parse_pub_date("") is None
     assert parse_publication_date("fecha inválida") is None
+
+
+def test_only_accepts_direct_local_press_links():
+    assert _is_allowed_press_url("https://www.abc.com.py/nacionales/noticia")
+    assert _is_allowed_press_url("https://5dias.com.py/noticia")
+    assert not _is_allowed_press_url(
+        "https://news.google.com/rss/articles/redireccion"
+    )
+    assert not _is_allowed_press_url("https://sitio-extranjero.example/noticia")
+
+
+def test_serper_news_requires_a_verifiable_article_date(monkeypatch):
+    monkeypatch.setattr("app.scrapers.rss_scraper.SERPER_API_KEY", "key")
+    monkeypatch.setattr(
+        "app.scrapers.rss_scraper.requests.post",
+        lambda *args, **kwargs: type(
+            "Response",
+            (),
+            {
+                "status_code": 200,
+                "json": lambda self: {
+                    "news": [
+                        {
+                            "link": "https://www.abc.com.py/noticia",
+                            "title": "Noticia ABC",
+                            "source": "ABC Color",
+                            "date": "hace 2 horas",
+                        },
+                        {
+                            "link": "https://news.google.com/rss/articles/noticia",
+                            "title": "Redirección",
+                            "source": "ABC Color",
+                        },
+                    ]
+                },
+            },
+        )(),
+    )
+    monkeypatch.setattr(
+        "app.scrapers.rss_scraper._article_publication_date",
+        lambda url: None,
+    )
+
+    assert fetch_press_serper_news("helados") == []

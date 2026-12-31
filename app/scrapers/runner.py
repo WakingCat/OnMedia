@@ -8,6 +8,7 @@ from app.core.logger import logger
 
 from app.scrapers.web_scraper import fetch_all_web
 from app.scrapers.news_scraper import fetch_all_news
+from app.scrapers.rss_scraper import fetch_all_rss
 from app.scrapers.social_scraper import fetch_all_social
 from app.scrapers.media_official_scraper import fetch_all_media_official
 
@@ -178,6 +179,7 @@ def run_all_scrapers():
         logger.info(f"🌐 Web: {len(web_alerts)} resultados")
 
         news_alerts = fetch_all_news(active_keywords, allow_international=False)
+        news_alerts.extend(fetch_all_rss(active_keywords))
         logger.info(f"📰 Prensa: {len(news_alerts)} resultados")
 
         social_alerts = fetch_all_social(active_keywords)

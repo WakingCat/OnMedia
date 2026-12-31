@@ -16,12 +16,6 @@ ALLOWED_PRESS = [
 ]
 
 RSS_FEEDS = [
-    ("ABC Color", "https://www.abc.com.py/arc/outboundfeeds/rss/categoria/economia/"),
-    ("ABC Color", "https://www.abc.com.py/arc/outboundfeeds/rss/categoria/nacionales/"),
-    ("Última Hora", "https://www.ultimahora.com/arc/outboundfeeds/rss/"),
-    ("La Nación", "https://www.lanacion.com.py/arc/outboundfeeds/rss/"),
-    ("5Días", "https://5dias.com.py/feed/"),
-    ("Diario HOY", "https://www.hoy.com.py/feed/"),
     ("El Nacional", "https://www.elnacional.com.py/feed/")
 ]
 
@@ -54,7 +48,7 @@ def fetch_all_news(active_keywords, allow_international=False) -> List[dict]:
     keywords_lower = [kw.term.strip().lower() for kw in active_keywords if kw.term]
     if not keywords_lower: return alerts
 
-    # 1. Leer los RSS directos
+    # Solo se conservan RSS que siguen publicando entradas válidas.
     for source_name, url in RSS_FEEDS:
         try:
             resp = requests.get(url, timeout=10)
